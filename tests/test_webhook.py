@@ -49,3 +49,12 @@ def test_a_parsed_body_or_a_wrong_secret_is_explained():
         verify_webhook(EVENT, signed(), SECRET)
     with pytest.raises(TypeError, match="whsec_"):
         verify_webhook(BODY, signed(), None)
+
+
+@pytest.mark.parametrize("placeholder", ["whsec_", "whsec_...", "whsec_abc"])
+def test_a_placeholder_secret_is_refused_even_when_signed_with_the_empty_key(placeholder):
+    at = str(int(time.time()))
+    mac = hmac.new(b"", f"evt_1.{at}.".encode() + BODY, hashlib.sha256).digest()
+    forged = {"webhook-id": "evt_1", "webhook-timestamp": at, "webhook-signature": "v1," + base64.b64encode(mac).decode()}
+    with pytest.raises(TypeError, match="needs the webhook's signing secret"):
+        verify_webhook(BODY, forged, placeholder)

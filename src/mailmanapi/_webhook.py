@@ -25,7 +25,12 @@ def verify_webhook(body: Union[bytes, str], headers: Mapping[str, str], secret: 
         body = body.encode()
     if not isinstance(body, (bytes, bytearray, memoryview)):
         raise TypeError("verify_webhook needs the raw request body, not parsed JSON.")
-    if not isinstance(secret, str) or not secret.startswith("whsec_"):
+    try:
+        key = base64.b64decode(secret[len("whsec_"):]) if isinstance(secret, str) and secret.startswith("whsec_") else b""
+    except (binascii.Error, ValueError):
+        key = b""
+    # A placeholder such as "whsec_..." decodes to an empty key, and anyone can sign with that.
+    if len(key) < 24:
         raise TypeError("verify_webhook needs the webhook's signing secret, which starts with whsec_.")
     raw = bytes(body)
 
@@ -38,7 +43,6 @@ def verify_webhook(body: Union[bytes, str], headers: Mapping[str, str], secret: 
         raise WebhookVerificationError("This request has no webhook signature.")
     if not (timestamp.isascii() and timestamp.isdigit()) or abs(time.time() - int(timestamp)) > _TOLERANCE_SECONDS:
         raise WebhookVerificationError("This webhook's time is more than 5 minutes off.")
-    key = base64.b64decode(secret[len("whsec_"):])
     expected = hmac.new(key, f"{event_id}.{timestamp}.".encode() + raw, hashlib.sha256).digest()
     for part in signature.split(" "):
         version, _, value = part.partition(",")

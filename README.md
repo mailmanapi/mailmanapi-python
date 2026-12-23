@@ -65,7 +65,8 @@ from mailmanapi import WebhookVerificationError, verify_webhook
 def mail_hook():
     try:
         event = verify_webhook(request.get_data(), request.headers, WEBHOOK_SECRET)
-    except WebhookVerificationError:
+    except WebhookVerificationError as error:
+        print(error)
         return "", 400
     if event["type"] == "mail.receipt_ready":
         save_receipt(event["data"]["id"])
