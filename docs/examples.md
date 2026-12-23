@@ -57,8 +57,8 @@ Save `reminder["id"]` on the invoice. You can cancel until `reminder["cancel_unt
 
 ## Let each user pay for their own letter
 
-This needs no key, no account and no payment code. Make a draft on your server and send the user to `approval_url`. They see every
-page and the price, pay by card there, and we mail it.
+This needs no key, no account and no payment code. Make a draft on your server and send the user to `approval_url`, a hosted
+checkout page. They see every page and the price, pay by card there, and we mail it.
 
 ```python
 draft = mailman.create_mail({
