@@ -1,0 +1,30 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mailmanapi"
+version = "0.1.0"
+description = "Send real US letters, Certified Mail and postcards from Python. A draft is free and needs no key; your key can mail it, or a person can check it and pay."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "MailmanAPI", email = "support@mailmanapi.com" }]
+requires-python = ">=3.9"
+dependencies = ["certifi"]
+keywords = ["mail", "usps", "certified-mail", "letters", "postcards", "physical-mail", "print-and-mail", "webhooks"]
+classifiers = [
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Topic :: Communications",
+  "Typing :: Typed",
+]
+
+[project.urls]
+Homepage = "https://mailmanapi.com/developers"
+Documentation = "https://mailmanapi.com/developers"
+Source = "https://github.com/mailmanapi/mailmanapi-python"
+Issues = "https://github.com/mailmanapi/mailmanapi-python/issues"
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "README.md", "LICENSE"]

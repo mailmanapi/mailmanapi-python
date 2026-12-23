@@ -1,0 +1,145 @@
+from __future__ import annotations
+
+import json
+import os
+import re
+import ssl
+import uuid
+from typing import Any, Mapping, Optional
+from urllib.error import HTTPError
+from urllib.parse import parse_qs, quote, urlencode, urlsplit
+from urllib.request import HTTPRedirectHandler, HTTPSHandler, Request, build_opener
+
+import certifi
+
+from ._errors import MailmanAPIError
+from ._version import __version__
+
+DEFAULT_BASE_URL = "https://mailmanapi.com"
+USER_AGENT = f"mailman-sdk-python/{__version__}"
+
+
+def new_idempotency_key() -> str:
+    """A new idempotency key: 16-255 characters of ``[A-Za-z0-9_.:-]``."""
+    return f"mailman-sdk-python-{uuid.uuid4()}"
+
+
+def parse_mail_ref(id_or_url: str) -> tuple[str, Optional[str]]:
+    """Splits a piece's private ``mail_url`` into its id and token. A bare id passes through with no token."""
+    value = id_or_url.strip()
+    if not re.match(r"https?://", value, re.I):
+        return value, None
+    url = urlsplit(value)
+    found = re.search(r"\b(mp_[a-z2-7]+)\b", url.path)
+    if not found:
+        raise MailmanAPIError(f"No mailpiece id (mp_...) in {url.scheme}://{url.netloc}{url.path}.", code="invalid_request", status=0,
+                              field="mail_url", fix="Pass the full mail_url from the draft, or the piece's id.")
+    return found.group(1), parse_qs(url.query).get("t", [None])[0]
+
+
+class _NoRedirects(HTTPRedirectHandler):
+    """A redirect could carry the key to another host, so it is an error instead."""
+
+    def redirect_request(self, *args: Any, **kwargs: Any) -> None:
+        return None
+
+
+class MailmanAPI:
+    """The MailmanAPI client. Quotes and drafts need no key.
+
+    ``api_key`` defaults to the ``MAILMANAPI_KEY`` environment variable. Requests and answers are plain dicts with the
+    API's own field names (https://mailmanapi.com/openapi.json), and money is always whole US cents.
+    """
+
+    def __init__(self, api_key: Optional[str] = None, *, base_url: Optional[str] = None, timeout: float = 60.0,
+                 user_agent: Optional[str] = None) -> None:
+        self.base_url = (base_url or os.environ.get("MAILMANAPI_BASE_URL") or DEFAULT_BASE_URL).rstrip("/")
+        self._api_key = api_key or (os.environ.get("MAILMANAPI_KEY") or "").strip() or None
+        self._timeout = timeout
+        self._user_agent = user_agent or USER_AGENT
+        self._opener = build_opener(_NoRedirects, HTTPSHandler(context=ssl.create_default_context(cafile=certifi.where())))
+
+    def __repr__(self) -> str:
+        return f"MailmanAPI(base_url={self.base_url!r}, api_key={'set' if self._api_key else None})"
+
+    def list_mail_types(self) -> dict[str, Any]:
+        """What can be sent, the services and options, and starting prices."""
+        return self._request("GET", "/v1/products")
+
+    def quote(self, request: Mapping[str, Any]) -> dict[str, Any]:
+        """An itemized price without making a draft. Nothing is stored."""
+        return self._request("POST", "/v1/quotes", body=request)
+
+    def create_mail(self, request: Mapping[str, Any], *, idempotency_key: Optional[str] = None,
+                    found_via: Optional[str] = None, ref: Optional[str] = None) -> dict[str, Any]:
+        """Makes a free draft. Nothing is mailed or charged until a person opens ``approval_url``, checks it and pays.
+
+        With ``"send": True`` in the request it is mailed in this one call, from your prepaid balance. That needs your
+        own ``idempotency_key``: a key made up for each call would let a retry mail, and pay for, a second letter.
+        """
+        if request.get("send") and not idempotency_key:
+            raise TypeError('create_mail with "send": True needs an idempotency_key, such as f"invoice-{id}-reminder", '
+                            "so a retry never mails the letter twice.")
+        body = dict(request)
+        if found_via and body.get("found_via") is None:
+            body["found_via"] = found_via
+        return self._request("POST", "/v1/mail", body=body, query={"ref": ref} if ref else None,
+                             headers={"Idempotency-Key": idempotency_key or new_idempotency_key()})
+
+    def get_mail(self, id_or_mail_url: str, *, token: Optional[str] = None) -> dict[str, Any]:
+        """Reads a piece by its full private ``mail_url``, or by id with the key that made it."""
+        mail_id, found = parse_mail_ref(id_or_mail_url)
+        t = token or found
+        return self._request("GET", f"/v1/mail/{quote(mail_id, safe='')}", query={"t": t} if t else None)
+
+    def cancel(self, id_or_mail_url: str) -> dict[str, Any]:
+        """Cancels a draft, or a letter in the 30 minutes after it was paid for. The money goes back."""
+        mail_id, t = parse_mail_ref(id_or_mail_url)
+        return self._request("POST", f"/v1/mail/{quote(mail_id, safe='')}/cancel", body={}, query={"t": t} if t else None)
+
+    def approve(self, id_or_mail_url: str, approval_hash: str) -> dict[str, Any]:
+        """Approves a draft with a key whose owner allowed that. Pass the draft's exact ``approval_hash``."""
+        mail_id, t = parse_mail_ref(id_or_mail_url)
+        return self._request("POST", f"/v1/mail/{quote(mail_id, safe='')}/approve", body={"approval_hash": approval_hash},
+                             query={"t": t} if t else None)
+
+    def get_balance(self) -> dict[str, Any]:
+        """The key owner's prepaid balance. Needs a key."""
+        return self._request("GET", "/v1/balance")
+
+    def _request(self, method: str, path: str, *, body: Optional[Mapping[str, Any]] = None,
+                 query: Optional[Mapping[str, str]] = None, headers: Optional[Mapping[str, str]] = None) -> dict[str, Any]:
+        url = self.base_url + path + (f"?{urlencode(query)}" if query else "")
+        send = {"Accept": "application/json", "User-Agent": self._user_agent, **(headers or {})}
+        if body is not None:
+            send["Content-Type"] = "application/json"
+        if self._api_key:
+            send["Authorization"] = f"Bearer {self._api_key}"
+        request = Request(url, method=method, headers=send, data=None if body is None else json.dumps(body).encode())
+        try:
+            try:
+                response = self._opener.open(request, timeout=self._timeout)
+            except HTTPError as error:
+                response = error
+            with response:
+                status, got, text = response.status, response.headers, response.read()
+        except OSError as error:
+            raise MailmanAPIError(f"Could not reach {self.base_url}: {error}", code="network_error", status=0,
+                                  fix="Check the network connection and base URL, then retry with the same idempotency key.") from error
+        try:
+            data = json.loads(text) if text else None
+        except ValueError:
+            data = None
+        if 200 <= status < 300 and isinstance(data, dict):
+            return data
+        detail = data.get("error") if isinstance(data, dict) else None
+        if isinstance(detail, dict) and isinstance(detail.get("code"), str):
+            wait = detail.get("retry_after")
+            if wait is None and (got.get("retry-after") or "").isdigit():
+                wait = int(got["retry-after"])
+            raise MailmanAPIError(detail.get("message") or detail["code"], code=detail["code"], status=status, fix=detail.get("fix"),
+                                  field=detail.get("field"), reason=detail.get("reason"), retry_after=wait,
+                                  request_id=detail.get("request_id") or got.get("request-id"), draft=detail.get("draft"), body=data)
+        raise MailmanAPIError(f"{method} {path} answered HTTP {status}{' with no JSON body' if 200 <= status < 300 else ''}.",
+                              code="http_error", status=status, request_id=got.get("request-id"), body=text[:2000].decode("utf-8", "replace"),
+                              fix="Retry once with the same idempotency key; if it fails again, contact support@mailmanapi.com with the request ID.")

@@ -1,0 +1,83 @@
+# mailmanapi for Python
+
+Send real US letters, Certified Mail and postcards from Python. We print the letter, mail it by USPS and track it. With
+Certified Mail you can get the signed return receipt back as a PDF. (Not related to GNU Mailman, the mailing-list software.)
+
+```sh
+pip install mailmanapi
+```
+
+## Make a draft (no key needed)
+
+```python
+from mailmanapi import MailmanAPI
+
+mailman = MailmanAPI()
+
+letter = mailman.create_mail({
+    "product": "letter",
+    "service": "certified_err",
+    "to": {"name": "R. Okafor", "line1": "700 Poplar St",
+           "city": "Macon", "state": "GA", "zip": "31201"},
+    "from": {"name": "Sam Rivera", "line1": "206 Washington St SW",
+             "city": "Atlanta", "state": "GA", "zip": "30334"},
+    "document": {"text": "Dear R. Okafor, ..."},
+})
+
+print(letter["total_cents"], letter["approval_url"])
+```
+
+A draft is free. Give `approval_url` to whoever is paying: they see every page and the price, and pay by card. Nothing is
+mailed until then. Keep `letter["mail_url"]` to check on it later.
+
+## Mail it with nobody clicking
+
+Add funds to your [account](https://mailmanapi.com/account), create a live key, and turn on "Send without human approval"
+with a monthly cap. Set the key as `MAILMANAPI_KEY`. The price comes out of your balance.
+
+```python
+letter = mailman.create_mail(
+    {**request, "send": True, "max_total_cents": 1500},  # never pay more than this
+    idempotency_key=f"invoice-{invoice_id}-reminder",    # a retry never mails twice
+)
+```
+
+If it can't be sent, `MailmanAPIError` says why. When the draft was made, `error.draft["approval_url"]` lets a person
+still pay for it. You can cancel for 30 minutes with `mailman.cancel(letter["id"])`. A test key runs the same calls for
+free, and nothing is mailed.
+
+## Follow it
+
+```python
+piece = mailman.get_mail(letter["mail_url"])
+print(piece["state"], piece["tracking_number"])
+```
+
+Or have your server told. Add its address under [Webhooks](https://mailmanapi.com/account/webhooks) in your account, and
+check each request with the signing secret you get there:
+
+```python
+from mailmanapi import WebhookVerificationError, verify_webhook
+
+@app.post("/hooks/mail")
+def mail_hook():
+    try:
+        event = verify_webhook(request.get_data(), request.headers, WEBHOOK_SECRET)
+    except WebhookVerificationError:
+        return "", 400
+    if event["type"] == "mail.receipt_ready":
+        save_receipt(event["data"]["id"])
+    return "", 204
+```
+
+It needs the raw body: `request.get_data()` in Flask, `request.body` in Django, `await request.body()` in FastAPI. The
+same event can come twice, so skip an `event["id"]` you have already handled.
+
+## Good to know
+
+- Requests and answers are plain dicts with the API's own field names. Money is always whole US cents.
+- `MailmanAPIError` has `code`, `status`, `message`, `fix`, `field`, `retry_after` and `request_id`. Branch on `code`.
+- `quote`, `list_mail_types`, `get_balance` and `approve` cover the rest.
+- Python 3.9 or later. The only dependency is `certifi`.
+- Everything else: [mailmanapi.com/developers](https://mailmanapi.com/developers) and
+  [openapi.json](https://mailmanapi.com/openapi.json). Questions: support@mailmanapi.com.
