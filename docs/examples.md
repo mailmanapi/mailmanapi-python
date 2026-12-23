@@ -1,0 +1,280 @@
+# MailmanAPI examples for Python
+
+Print and mail real US letters from an app: USPS Certified Mail with a return receipt, First-Class letters and postcards.
+Every example here runs with a free test key from [mailmanapi.com/account/keys](https://mailmanapi.com/account/keys),
+which does the whole trip on a simulated print partner. Nothing is printed, mailed or charged until you use a live key,
+or someone opens an `approval_url` and pays.
+
+```sh
+pip install mailmanapi-sdk
+```
+
+The later examples share these:
+
+```python
+from pathlib import Path
+
+from mailmanapi import MailmanAPI, MailmanAPIError, WebhookVerificationError, verify_webhook
+
+mailman = MailmanAPI()  # reads MAILMANAPI_KEY if it is set
+
+sender = {"name": "Sam Rivera", "line1": "206 Washington St SW", "city": "Atlanta", "state": "GA", "zip": "30334"}
+to = {"name": "R. Okafor", "line1": "700 Poplar St", "city": "Macon", "state": "GA", "zip": "31201"}
+```
+
+## Mail an overdue invoice reminder automatically
+
+Your app pays, and nobody clicks anything. Add funds at [mailmanapi.com/account](https://mailmanapi.com/account), create
+a live key, and turn on "Send without human approval" with a monthly cap. The price comes out of your balance.
+
+```python
+def mail_reminder(invoice):
+    return mailman.create_mail(
+        {
+            "product": "letter",
+            "service": "first_class",
+            "from": sender,
+            "to": invoice["address"],
+            "document": {
+                "text": f"Dear {invoice['customer']},\n\nInvoice {invoice['number']} for {invoice['total']} was due on "
+                        f"{invoice['due']}. Please send payment, or call us if you have already paid.\n\nSam Rivera"
+            },
+            "reference": invoice["number"],  # comes back with the letter and in webhooks, and is never printed
+            "send": True,
+            "max_total_cents": 300,          # refuse to pay more than $3.00
+        },
+        idempotency_key=f"invoice-{invoice['number']}-reminder",  # a retry never mails it twice
+    )
+
+
+reminder = mail_reminder({"number": "INV-1042", "customer": "R. Okafor", "address": to,
+                          "total": "$480.00", "due": "November 20, 2026"})
+print(reminder["id"], reminder["state"], reminder["total_cents"])
+```
+
+Save `reminder["id"]` on the invoice. You can cancel until `reminder["cancel_until"]`, 30 minutes after it was sent.
+
+## Let each user pay for their own letter
+
+This needs no key, no account and no payment code. Make a draft on your server and send the user to `approval_url`. They see every
+page and the price, pay by card there, and we mail it.
+
+```python
+draft = mailman.create_mail({
+    "product": "letter",
+    "service": "certified",
+    "from": sender,
+    "to": to,
+    "document": {"text": "Dear R. Okafor,\n\nPlease return my security deposit.\n\nSam Rivera"},
+})
+
+print(draft["approval_url"])  # redirect the user here
+print(draft["mail_url"])      # keep this to read the letter's status later
+```
+
+`mail_url` is private and works without a key: `mailman.get_mail(draft["mail_url"])`.
+
+## Send USPS Certified Mail with a return receipt
+
+`certified_err` is Certified Mail with an electronic return receipt: a tracking number, and a PDF of the signature once
+USPS has it.
+
+```python
+notice = mailman.create_mail(
+    {
+        "product": "letter",
+        "service": "certified_err",
+        "from": sender,
+        "to": to,
+        "document": {"text": "Dear R. Okafor,\n\nThis is formal notice under section 12 of the lease.\n\nSam Rivera"},
+        "reference": "Unit 4B notice",
+        "send": True,
+        "max_total_cents": 1500,
+    },
+    idempotency_key="notice-unit-4b-2026-12",
+)
+
+now = mailman.get_mail(notice["id"])
+print(now["state"], now["tracking_number"])  # the number is there once the letter has gone to print
+```
+
+## Save the signed return receipt as a PDF
+
+```python
+def save_receipt(mail_id):
+    if mailman.get_mail(mail_id)["state"] != "receipt_ready":
+        return False  # not signed for yet, or the receipt isn't in
+    Path(f"{mail_id}-receipt.pdf").write_bytes(mailman.get_receipt(mail_id))
+    return True
+
+
+save_receipt(notice["id"])
+```
+
+If the letter was refused or nobody picked it up, there is no receipt and `state` becomes `returned`.
+
+## Get a webhook when a letter is delivered
+
+Add your server's address under [Webhooks](https://mailmanapi.com/account/webhooks) and keep the signing secret it shows
+once. `verify_webhook` needs the raw body: `request.get_data()` in Flask, `request.body` in Django, or
+`await request.body()` in FastAPI.
+
+```python
+import os
+
+from flask import Flask, request
+
+app = Flask(__name__)
+
+
+@app.post("/hooks/mail")
+def mail_hook():
+    try:
+        event = verify_webhook(request.get_data(), request.headers, os.environ["WEBHOOK_SECRET"])
+    except WebhookVerificationError as error:
+        print(error)
+        return "", 400
+    letter = event["data"]
+    if event["type"] == "mail.delivered":
+        print(letter["reference"], "was delivered", letter["tracking_number"])
+    elif event["type"] == "mail.returned":
+        print(letter["reference"], "came back")
+    elif event["type"] == "mail.receipt_ready":
+        save_receipt(letter["id"])
+    return "", 204
+```
+
+The same event can arrive twice, so skip an `event["id"]` you have already handled.
+
+Events: `mail.paid`, `mail.submitted`, `mail.printed`, `mail.mailed`, `mail.in_transit`, `mail.delivered`,
+`mail.receipt_ready`, `mail.returned`, `mail.canceled`, `mail.failed`, `mail.refunded`, `mail.delivery_attempted`,
+`mail.refused`, `mail.unclaimed` and `mail.address_problem`.
+
+## Check on letters from a scheduled job
+
+If you can't take webhooks, ask for what changed since your last run.
+
+```python
+from datetime import datetime, timedelta, timezone
+
+
+def changed_since(last_run):
+    cursor = None
+    while True:
+        page = mailman.list_mail(updated_since=last_run, limit=100, cursor=cursor)
+        yield from page["mail"]
+        cursor = page["next_cursor"]
+        if not cursor:
+            return
+
+
+for letter in changed_since(datetime.now(timezone.utc) - timedelta(hours=1)):
+    print(letter.get("reference"), letter["state"], letter["tracking_number"])
+```
+
+## Mail a letter from your own HTML
+
+Render your template (Jinja, Django) to one string. Put the CSS in a `<style>` tag and pictures in as `data:` addresses.
+Nothing loads from outside and scripts don't run. It prints on US Letter with 1-inch margins unless your CSS sets
+others. The addresses print on their own page, so leave no space for them.
+
+```python
+html = """<!doctype html><html><head><style>
+  body { font: 12pt Arial, sans-serif } td { padding: 4pt 12pt 4pt 0 }
+</style></head><body>
+  <h1>Statement</h1>
+  <table><tr><td>Invoice INV-1042</td><td>$480.00</td></tr></table>
+</body></html>"""
+
+statement = mailman.create_mail({"product": "letter", "service": "first_class", "from": sender, "to": to,
+                                 "document": {"html": html}})
+print(statement["pages"], statement["total_cents"], statement["approval_url"])
+```
+
+## Mail a PDF
+
+Portrait US Letter, up to 10 MB. Use `pdf_url` instead when the file already has a public https link.
+
+```python
+import base64
+
+pdf = base64.b64encode(Path("letter.pdf").read_bytes()).decode()
+from_pdf = mailman.create_mail({"product": "letter", "service": "certified", "from": sender, "to": to,
+                                "document": {"pdf_base64": pdf}})
+print(from_pdf["pages"], from_pdf["approval_url"])
+```
+
+## Send a postcard
+
+The front is a PNG, a JPEG or a one-page PDF. Sizes are `4x6`, `6x9` and `6x11`.
+
+```python
+front = base64.b64encode(Path("front.png").read_bytes()).decode()
+card = mailman.create_mail({
+    "product": "postcard", "service": "first_class", "options": {"size": "4x6"}, "from": sender, "to": to,
+    "document": {"front": {"pdf_base64": front}, "back": {"text": "We moved! Come see the new shop."}},
+})
+print(card["total_cents"], card["approval_url"])
+```
+
+## Show the price before sending
+
+A quote stores nothing and needs no key.
+
+```python
+quote = mailman.quote({"product": "letter", "service": "certified_err", "pages": 2})
+print(quote["total_cents"], quote["line_items"])
+```
+
+## Check an address first
+
+A draft runs the same check, so this is for a form where you want to tell the user right away.
+
+```python
+check = mailman.verify_address(to)
+if check["status"] == "undeliverable":
+    print(check["message"])  # it can't be mailed
+elif check["status"] == "corrected":
+    print(check["address"])  # use this one
+```
+
+## Handle errors and retries
+
+Every error has a `code` to branch on and a `fix` that says what to change. After a timeout or a 5xx, call again with the
+same `idempotency_key` and body: you get the same letter, never a second one.
+
+```python
+try:
+    mailman.create_mail({"product": "letter", "service": "first_class", "from": sender,
+                         "to": {**to, "name": "Test Undeliverable"}, "document": {"text": "Hello"}})
+except MailmanAPIError as error:
+    if error.code == "address_undeliverable":
+        print("Ask for a better address:", error)
+    elif error.code == "rate_limited":
+        print("Try again in", error.retry_after, "seconds")
+    else:
+        print(error.code, error.fix, error.draft)  # with "send": True, a person can still pay at the draft's approval_url
+```
+
+## Cancel a letter
+
+Free for a draft, and for 30 minutes after a letter is paid for. After that it has gone to print.
+
+```python
+canceled = mailman.cancel(reminder["id"])
+print(canceled["state"])  # canceled
+```
+
+## Test without mailing anything
+
+Use a test key, and pick what happens by the recipient's name:
+
+| Recipient name | What happens |
+| --- | --- |
+| Test Delivered | Printed, mailed, in transit, delivered, then the receipt for `certified_err` |
+| Test Returned | Comes back to the sender (Certified and Priority) |
+| Test Undeliverable | The address is refused, so there is no draft |
+| Test Print Failure | The print partner rejects it |
+
+The 30-minute cancel window applies in test mode too. After it, a Certified letter with a return receipt takes about 25
+minutes to reach `receipt_ready`, and your test webhook hears each step.

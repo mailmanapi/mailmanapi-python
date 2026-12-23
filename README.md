@@ -9,6 +9,9 @@ The package is `mailmanapi-sdk` and you import it as `mailmanapi`. The `mailman-
 pip install mailmanapi-sdk
 ```
 
+It prints your letter, puts it in an envelope with postage and mails it by USPS, from $1.67 for one page, with no account
+needed.
+
 ## Make a draft (no key needed)
 
 ```python
@@ -80,7 +83,10 @@ same event can come twice, so skip an `event["id"]` you have already handled.
 
 - Requests and answers are plain dicts with the API's own field names. Money is always whole US cents.
 - `MailmanAPIError` has `code`, `status`, `message`, `fix`, `field`, `retry_after` and `request_id`. Branch on `code`.
+- `get_receipt(id)` is the signed return receipt as PDF bytes, once a `certified_err` letter's `state` is `receipt_ready`.
+- `list_mail(updated_since=...)` lists what changed since then, and `verify_address(address)` checks an address first.
 - `quote`, `list_mail_types`, `get_balance` and `approve` cover the rest.
+- Worked examples by task: [docs/examples.md](https://github.com/mailmanapi/mailmanapi-python/blob/main/docs/examples.md).
 - Python 3.9 or later. The only dependency is `certifi`.
 - Everything else: [mailmanapi.com/developers](https://mailmanapi.com/developers) and
   [openapi.json](https://mailmanapi.com/openapi.json). Questions: support@mailmanapi.com.

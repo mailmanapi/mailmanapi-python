@@ -1,5 +1,6 @@
 import json
 import threading
+from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
@@ -107,3 +108,20 @@ def test_the_key_comes_from_the_environment_and_stays_out_of_repr(api, monkeypat
     client.get_balance()
     assert api.seen[0]["headers"]["authorization"] == "Bearer mm_test_secret"
     assert "mm_test_secret" not in repr(client)
+
+
+def test_list_receipt_and_address_check(api):
+    client = MailmanAPI(base_url=api.url, api_key="mm_test_example")
+    api.replies += [(200, {}, {"mail": [], "next_cursor": None}), (200, {"content-type": "application/pdf"}, b"%PDF-1.7 receipt"),
+                    (200, {}, {"status": "deliverable"}), (404, {}, {"error": {"code": "receipt_not_ready", "message": "Not yet."}})]
+    assert client.list_mail(limit=5, updated_since=datetime(2026, 12, 23, 5, tzinfo=timezone(timedelta(hours=-5))))["mail"] == []
+    assert client.get_receipt("mp_abcdefghijklmnopqrst") == b"%PDF-1.7 receipt"
+    assert client.verify_address({"line1": "700 Poplar St"})["status"] == "deliverable"
+    with pytest.raises(MailmanAPIError) as failed:
+        client.get_receipt("mp_abcdefghijklmnopqrst")
+    assert failed.value.code == "receipt_not_ready"
+    assert [r["path"] for r in api.seen[:3]] == ["/v1/mail?limit=5&updated_since=2026-12-23T10%3A00%3A00.000000Z",
+                                                 "/v1/mail/mp_abcdefghijklmnopqrst/receipt", "/v1/addresses/verify"]
+    assert api.seen[2]["body"] == {"address": {"line1": "700 Poplar St"}}
+    with pytest.raises(TypeError, match="time zone"):
+        client.list_mail(updated_since=datetime(2026, 12, 23))

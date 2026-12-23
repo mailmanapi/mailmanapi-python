@@ -5,7 +5,8 @@ import os
 import re
 import ssl
 import uuid
-from typing import Any, Mapping, Optional
+from datetime import datetime, timezone
+from typing import Any, Mapping, Optional, Union
 from urllib.error import HTTPError
 from urllib.parse import parse_qs, quote, urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, HTTPSHandler, Request, build_opener
@@ -97,6 +98,29 @@ class MailmanAPI:
         mail_id, t = parse_mail_ref(id_or_mail_url)
         return self._request("POST", f"/v1/mail/{quote(mail_id, safe='')}/cancel", body={}, query={"t": t} if t else None)
 
+    def list_mail(self, *, limit: Optional[int] = None, cursor: Optional[str] = None,
+                  updated_since: Optional[Union[str, datetime]] = None) -> dict[str, Any]:
+        """The pieces made with your key, newest first. Pass ``next_cursor`` back as ``cursor`` until it is None.
+
+        ``updated_since`` lists only pieces that changed after that time. A ``datetime`` needs a time zone.
+        """
+        if isinstance(updated_since, datetime):
+            if updated_since.tzinfo is None:
+                raise TypeError("updated_since needs a time zone, such as datetime.now(timezone.utc).")
+            updated_since = updated_since.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+        query = {"limit": str(limit) if limit is not None else None, "cursor": cursor, "updated_since": updated_since}
+        return self._request("GET", "/v1/mail", query={k: v for k, v in query.items() if v})
+
+    def get_receipt(self, id_or_mail_url: str) -> bytes:
+        """The USPS electronic return receipt as PDF bytes, for ``certified_err`` once ``state`` is ``receipt_ready``."""
+        mail_id, t = parse_mail_ref(id_or_mail_url)
+        pdf: bytes = self._call("GET", f"/v1/mail/{quote(mail_id, safe='')}/receipt", query={"t": t} if t else None, raw=True)
+        return pdf
+
+    def verify_address(self, address: Mapping[str, Any]) -> dict[str, Any]:
+        """Checks a US address before you draft: deliverable, corrected, unconfirmed or undeliverable."""
+        return self._request("POST", "/v1/addresses/verify", body={"address": dict(address)})
+
     def approve(self, id_or_mail_url: str, approval_hash: str) -> dict[str, Any]:
         """Approves a draft with a key whose owner allowed that. Pass the draft's exact ``approval_hash``."""
         mail_id, t = parse_mail_ref(id_or_mail_url)
@@ -107,10 +131,15 @@ class MailmanAPI:
         """The key owner's prepaid balance. Needs a key."""
         return self._request("GET", "/v1/balance")
 
-    def _request(self, method: str, path: str, *, body: Optional[Mapping[str, Any]] = None,
-                 query: Optional[Mapping[str, str]] = None, headers: Optional[Mapping[str, str]] = None) -> dict[str, Any]:
+    def _request(self, method: str, path: str, **sent: Any) -> dict[str, Any]:
+        data: dict[str, Any] = self._call(method, path, **sent)
+        return data
+
+    def _call(self, method: str, path: str, *, body: Optional[Mapping[str, Any]] = None,
+              query: Optional[Mapping[str, str]] = None, headers: Optional[Mapping[str, str]] = None,
+              raw: bool = False) -> Any:
         url = self.base_url + path + (f"?{urlencode(query)}" if query else "")
-        send = {"Accept": "application/json", "User-Agent": self._user_agent, **(headers or {})}
+        send = {"Accept": "application/pdf, application/json" if raw else "application/json", "User-Agent": self._user_agent, **(headers or {})}
         if body is not None:
             send["Content-Type"] = "application/json"
         if self._api_key:
@@ -126,6 +155,8 @@ class MailmanAPI:
         except OSError as error:
             raise MailmanAPIError(f"Could not reach {self.base_url}: {error}", code="network_error", status=0,
                                   fix="Check the network connection and base URL, then retry with the same idempotency key.") from error
+        if raw and 200 <= status < 300:
+            return text
         try:
             data = json.loads(text) if text else None
         except ValueError:
