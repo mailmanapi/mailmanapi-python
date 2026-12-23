@@ -1,6 +1,6 @@
 {
   "$schema": "https://context7.com/schema/context7.json",
-  "projectTitle": "MailmanAPI for Python",
+  "projectTitle": "MailmanAPI Print & Mail API for Python: USPS Letters, Certified Mail, Postcards",
   "description": "Print and mail API for real US mail, from Python. Send letters by USPS First-Class, Certified Mail with an electronic return receipt, Priority Mail or Priority Mail Express, and postcards, from text, HTML or a PDF. Webhooks, delivery tracking and free test keys.",
   "excludeFolders": [
     "src",
