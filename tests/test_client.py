@@ -85,6 +85,14 @@ def test_a_mail_url_carries_its_token(api):
         parse_mail_ref("https://mailmanapi.com/prices")
 
 
+def test_bundle_approvals_sends_every_link(api):
+    api.replies.append((200, {}, {"approval_url": "https://mailmanapi.com/b?o=abc", "total_cents": 334, "pieces": []}))
+    links = ["https://mailmanapi.com/l/mp_a?t=1", "https://mailmanapi.com/l/mp_b?t=2"]
+    assert MailmanAPI(base_url=api.url).bundle_approvals(links)["approval_url"] == "https://mailmanapi.com/b?o=abc"
+    assert (api.seen[0]["method"], api.seen[0]["path"], api.seen[0]["body"]) == (
+        "POST", "/v1/approvals/bundle", {"approval_urls": links})
+
+
 def test_failures_say_what_happened(api):
     client = MailmanAPI(base_url=api.url)
     api.replies += [(429, {"Retry-After": "30"}, {"error": {"code": "rate_limited", "message": "Too many."}}),

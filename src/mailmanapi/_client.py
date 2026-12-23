@@ -101,6 +101,13 @@ class MailmanAPI:
         mail_id, t = parse_mail_ref(id_or_mail_url)
         return self._request("POST", f"/v1/mail/{quote(mail_id, safe='')}/cancel", body={}, query={"t": t} if t else None)
 
+    def bundle_approvals(self, approval_urls: list[str]) -> dict[str, Any]:
+        """Puts up to 100 drafts on one checkout page, so one person pays for all of them once.
+
+        Pass each draft's ``approval_url`` and send them the ``approval_url`` you get back.
+        """
+        return self._request("POST", "/v1/approvals/bundle", body={"approval_urls": list(approval_urls)})
+
     def list_mail(self, *, limit: Optional[int] = None, cursor: Optional[str] = None,
                   updated_since: Optional[Union[str, datetime]] = None) -> dict[str, Any]:
         """The pieces made with your key, newest first. Pass ``next_cursor`` back as ``cursor`` until it is None.

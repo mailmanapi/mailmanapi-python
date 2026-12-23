@@ -58,6 +58,9 @@ If it can't be sent, `MailmanAPIError` says why. When the draft was made, `error
 still pay for it. You can cancel for 30 minutes with `mailman.cancel(letter["id"])`. A test key runs the same calls for
 free, and nothing is mailed.
 
+One person can pay for up to 100 letters at once: `mailman.bundle_approvals([d["approval_url"] for d in drafts])` returns
+one hosted checkout page for all of them.
+
 ## Follow it
 
 ```python

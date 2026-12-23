@@ -75,6 +75,27 @@ print(draft["mail_url"])      # keep this to read the letter's status later
 
 `mail_url` is private and works without a key: `mailman.get_mail(draft["mail_url"])`.
 
+## Let one person pay for many letters at once
+
+Make a draft for each letter, then put up to 100 of them on one hosted checkout page. One card payment covers them all.
+
+```python
+drafts = [
+    mailman.create_mail({
+        "product": "letter",
+        "service": "first_class",
+        "from": sender,
+        "to": customer["address"],
+        "document": {"text": customer["letter"]},
+    })
+    for customer in customers
+]
+
+order = mailman.bundle_approvals([d["approval_url"] for d in drafts])
+print(order["approval_url"])  # one page: they check every letter and pay once
+print(order["total_cents"])
+```
+
 ## Send USPS Certified Mail with a return receipt
 
 `certified_err` is Certified Mail with an electronic return receipt: a tracking number, and a PDF of the signature once
