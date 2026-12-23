@@ -1,10 +1,12 @@
-# mailmanapi for Python
+# MailmanAPI for Python
 
 Send real US letters, Certified Mail and postcards from Python. We print the letter, mail it by USPS and track it. With
 Certified Mail you can get the signed return receipt back as a PDF. (Not related to GNU Mailman, the mailing-list software.)
 
+The package is `mailmanapi-sdk` and you import it as `mailmanapi`. The `mailman-api` package on PyPI is something else.
+
 ```sh
-pip install mailmanapi
+pip install mailmanapi-sdk
 ```
 
 ## Make a draft (no key needed)

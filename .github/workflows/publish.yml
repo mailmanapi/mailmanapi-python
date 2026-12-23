@@ -1,0 +1,28 @@
+name: publish
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Tag matches the version
+        run: test "v$(sed -nE 's/^version = "(.*)"/\1/p' pyproject.toml)" = "$GITHUB_REF_NAME"
+      - run: uv run --no-project --python 3.9 --with certifi --with pytest env PYTHONPATH=src python -m pytest -q tests
+      - run: uv build
+      # Trusted publishing: PyPI knows this repository and workflow, so there is no token.
+      - run: uv publish --trusted-publishing always
