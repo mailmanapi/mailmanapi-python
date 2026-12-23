@@ -8,11 +8,13 @@ class MailmanAPIError(Exception):
 
     ``code`` is stable and safe to branch on; ``fix`` says what to do about it. After a refused ``send``, ``draft`` has
     the ``id``, ``approval_url``, ``approval_hash`` and ``total_cents`` of the draft that was made, so a person can still
-    check it and pay.
+    check it and pay. ``reason`` names what was wrong with an address or a held letter, as
+    ``{"code": ..., "fields": [...]}``.
     """
 
     def __init__(self, message: str, *, code: str, status: int, fix: Optional[str] = None, field: Optional[str] = None,
-                 reason: Optional[str] = None, retry_after: Optional[float] = None, request_id: Optional[str] = None,
+                 reason: Optional[dict[str, Any]] = None, retry_after: Optional[float] = None,
+                 request_id: Optional[str] = None,
                  draft: Optional[dict[str, Any]] = None, body: Any = None) -> None:
         super().__init__(f"{message} {fix}" if fix else message)
         self.message = message

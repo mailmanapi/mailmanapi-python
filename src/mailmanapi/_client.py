@@ -77,6 +77,9 @@ class MailmanAPI:
 
         With ``"send": True`` in the request it is mailed in this one call, from your prepaid balance. That needs your
         own ``idempotency_key``: a key made up for each call would let a retry mail, and pay for, a second letter.
+        ``max_total_cents`` is the most it may cost. With ``"hold_on_warning": True`` a letter whose address we couldn't
+        confirm, or with a blank such as [Your Name] left in, isn't mailed: the call raises ``held_on_warning`` and
+        ``error.draft`` has the saved draft.
         """
         if request.get("send") and not idempotency_key:
             raise TypeError('create_mail with "send": True needs an idempotency_key, such as f"invoice-{id}-reminder", '

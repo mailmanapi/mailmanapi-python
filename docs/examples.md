@@ -42,6 +42,7 @@ def mail_reminder(invoice):
             "reference": invoice["number"],  # comes back with the letter and in webhooks, and is never printed
             "send": True,
             "max_total_cents": 300,          # refuse to pay more than $3.00
+            "hold_on_warning": True,         # a doubtful address or a blank left in waits as a draft
         },
         idempotency_key=f"invoice-{invoice['number']}-reminder",  # a retry never mails it twice
     )
@@ -90,6 +91,7 @@ notice = mailman.create_mail(
         "reference": "Unit 4B notice",
         "send": True,
         "max_total_cents": 1500,
+        "hold_on_warning": True,
     },
     idempotency_key="notice-unit-4b-2026-12",
 )

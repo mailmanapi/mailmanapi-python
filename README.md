@@ -42,8 +42,13 @@ with a monthly cap. Set the key as `MAILMANAPI_KEY`. The price comes out of your
 
 ```python
 letter = mailman.create_mail(
-    {**request, "send": True, "max_total_cents": 1500},  # never pay more than this
-    idempotency_key=f"invoice-{invoice_id}-reminder",    # a retry never mails twice
+    {
+        **request,
+        "send": True,
+        "max_total_cents": 1500,  # never pay more than this
+        "hold_on_warning": True,  # a doubtful address or a blank left in waits as a draft
+    },
+    idempotency_key=f"invoice-{invoice_id}-reminder",  # a retry never mails twice
 )
 ```
 
