@@ -9,8 +9,10 @@ The package is `mailmanapi-sdk` and you import it as `mailmanapi`. The `mailman-
 pip install mailmanapi-sdk
 ```
 
-It prints your letter, puts it in an envelope with postage and mails it by USPS, from $1.67 for one page, with no account
-needed.
+Your program can mail by itself: with a live key and a prepaid balance, `"send": True` prints and mails a letter or postcard
+in one call, up to a price you set, and nobody clicks anything. Repeat the call with the same `idempotency_key` and it
+never mails twice. Or make a draft, which is free and needs no account or key: a person opens its link, checks it and pays.
+A one-page letter is $1.67 with postage.
 
 ## Make a draft (no key needed)
 
