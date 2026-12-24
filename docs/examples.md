@@ -272,7 +272,7 @@ If your server makes the drafts for many users, set a live key. It's free, and a
 ## Handle errors and retries
 
 Every error has a `code` to branch on and a `fix` that says what to change. After a timeout or a 5xx, call again with the
-same `idempotency_key` and body: you get the same letter, never a second one.
+same `idempotency_key` and body: you get the same letter, never a second one. A key is remembered for 2 years, not just 24 hours.
 
 ```python
 try:

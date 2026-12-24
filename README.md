@@ -11,7 +11,7 @@ pip install mailmanapi-sdk
 
 Your program can mail by itself: with a live key and a prepaid balance, `"send": True` prints and mails a letter or postcard
 in one call, up to a price you set, and nobody clicks anything. Repeat the call with the same `idempotency_key` and it
-never mails twice. Or your user pays: a draft is free and needs no account or key, and its `approval_url` is a hosted
+never mails twice. We remember the key for 2 years. Or your user pays: a draft is free and needs no account or key, and its `approval_url` is a hosted
 checkout page where they check the letter and pay by card. A one-page letter is $1.67 with postage.
 
 ## Make a draft (no key needed)
