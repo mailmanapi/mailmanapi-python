@@ -100,6 +100,7 @@ print(order["total_cents"])
 
 `certified_err` is Certified Mail with an electronic return receipt: a tracking number, and a PDF of the signature once
 USPS has it.
+USPS has no electronic return receipt for U.S. territories (such as Puerto Rico) and military addresses. Use `certified` there.
 
 ```python
 notice = mailman.create_mail(

@@ -94,6 +94,7 @@ same event can come twice, so skip an `event["id"]` you have already handled.
 - Requests and answers are plain dicts with the API's own field names. Money is always whole US cents.
 - `MailmanAPIError` has `code`, `status`, `message`, `fix`, `field`, `retry_after` and `request_id`. Branch on `code`.
 - `get_receipt(id)` is the signed return receipt as PDF bytes, once a `certified_err` letter's `state` is `receipt_ready`.
+  USPS has no electronic return receipt for U.S. territories (such as Puerto Rico) and military addresses. Use `certified` there.
 - `list_mail(updated_since=...)` lists what changed since then, and `verify_address(address)` checks an address first.
 - `quote`, `list_mail_types`, `get_balance` and `approve` cover the rest.
 - There is no daily or monthly limit on letters.
