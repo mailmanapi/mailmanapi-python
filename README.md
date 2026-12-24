@@ -96,6 +96,7 @@ same event can come twice, so skip an `event["id"]` you have already handled.
 - `get_receipt(id)` is the signed return receipt as PDF bytes, once a `certified_err` letter's `state` is `receipt_ready`.
 - `list_mail(updated_since=...)` lists what changed since then, and `verify_address(address)` checks an address first.
 - `quote`, `list_mail_types`, `get_balance` and `approve` cover the rest.
+- There is no daily or monthly limit on letters.
 - Worked examples by task: [docs/examples.md](https://github.com/mailmanapi/mailmanapi-python/blob/main/docs/examples.md).
 - Python 3.9 or later. The only dependency is `certifi`.
 - Everything else: [mailmanapi.com/developers](https://mailmanapi.com/developers) and

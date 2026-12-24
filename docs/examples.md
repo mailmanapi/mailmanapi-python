@@ -261,6 +261,13 @@ elif check["status"] == "corrected":
     print(check["address"])  # use this one
 ```
 
+## How many letters can I mail?
+
+As many as you want. There is no daily or monthly limit on letters, and no minimum. The only cap on spending is the
+monthly one you set on your own live key. One person can pay for up to 100 letters at once with `bundle_approvals`.
+
+If your server makes the drafts for many users, set a live key. It's free, and a draft needs no balance.
+
 ## Handle errors and retries
 
 Every error has a `code` to branch on and a `fix` that says what to change. After a timeout or a 5xx, call again with the
