@@ -57,8 +57,9 @@ Save `reminder["id"]` on the invoice. You can cancel until `reminder["cancel_unt
 
 ## Let each user pay for their own letter
 
-This needs no key, no account and no payment code. Make a draft on your server and send the user to `approval_url`, a hosted
-checkout page. They see every page and the price, pay by card there, and we mail it.
+This needs no payment code. Make a draft on your server and send the user to `approval_url`, a hosted checkout page. They see
+every page and the price, pay by card there, and we mail it. With a live key, which is free and needs no balance, your webhook
+hears when they pay. It works without a key too.
 
 ```python
 draft = mailman.create_mail({
@@ -67,6 +68,8 @@ draft = mailman.create_mail({
     "from": sender,
     "to": to,
     "document": {"text": "Dear R. Okafor,\n\nPlease return my security deposit.\n\nSam Rivera"},
+    "reference": "deposit-1042",                           # your own ID for it
+    "return_url": "https://app.example.com/letters/1042",  # the page's "Back to app.example.com" button
 })
 
 print(draft["approval_url"])  # redirect the user here
@@ -74,6 +77,10 @@ print(draft["mail_url"])      # keep this to read the letter's status later
 ```
 
 `mail_url` is private and works without a key: `mailman.get_mail(draft["mail_url"])`.
+
+They can edit the letter before they pay. The new version keeps your `reference` and your webhooks: `mail.replaced` comes for
+the letter you made, with the new ID in `data["replaced_by"]`. Send `"allow_edits": False` to keep the letter as your app
+wrote it.
 
 ## Let one person pay for many letters at once
 
@@ -172,7 +179,7 @@ def mail_hook():
 The same event can arrive twice, so skip an `event["id"]` you have already handled.
 
 Events: `mail.paid`, `mail.submitted`, `mail.printed`, `mail.mailed`, `mail.in_transit`, `mail.delivered`,
-`mail.receipt_ready`, `mail.returned`, `mail.canceled`, `mail.failed`, `mail.refunded`, `mail.delivery_attempted`,
+`mail.receipt_ready`, `mail.returned`, `mail.canceled`, `mail.replaced`, `mail.failed`, `mail.refunded`, `mail.delivery_attempted`,
 `mail.refused`, `mail.unclaimed` and `mail.address_problem`.
 
 ## Check on letters from a scheduled job

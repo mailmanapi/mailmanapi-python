@@ -75,6 +75,9 @@ class MailmanAPI:
                     found_via: Optional[str] = None, ref: Optional[str] = None) -> dict[str, Any]:
         """Makes a free draft. Nothing is mailed or charged until a person opens ``approval_url``, checks it and pays.
 
+        ``return_url`` is where the page's Back button takes them afterwards. They can edit the letter first, and the new
+        version takes this one's place (``mail.replaced``); ``"allow_edits": False`` turns that off.
+
         With ``"send": True`` in the request it is mailed in this one call, from your prepaid balance. That needs your
         own ``idempotency_key``: a key made up for each call would let a retry mail, and pay for, a second letter.
         ``max_total_cents`` is the most it may cost. With ``"hold_on_warning": True`` a letter whose address we couldn't
