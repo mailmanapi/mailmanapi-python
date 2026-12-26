@@ -105,7 +105,8 @@ free, and nothing is mailed.
 
 For mail that goes out on a day, add `"send_date": "2027-01-20"`, up to 180 days ahead. It is paid when you send it, and you
 can cancel until it prints, the mailing day before, and get everything back. `"document": {"text": ..., "attachments":
-[{"pdf_base64": ...}]}` prints an invoice, a contract or a photo behind the letter.
+[{"pdf_base64": ...}]}` prints an invoice, a contract or a photo behind the letter. `"document":
+{"docx_base64": ...}` mails a Word file as it looks in Word, with its letterhead, pictures and tables.
 
 One person can pay for up to 100 letters at once: `mailman.bundle_approvals([d["approval_url"] for d in drafts])` returns
 one hosted checkout page for all of them.
