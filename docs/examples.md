@@ -100,6 +100,37 @@ january = mailman.list_mail(created_since="2027-01-01", created_before="2027-02-
 
 The price comes out of your balance when you send it. Sundays and postal holidays move to the next mailing day.
 
+## Let your staff approve letters in your own program
+
+Leave `send` out and you get a draft: every page as a PDF, the price, and a word about the address if it's doubtful. Show them
+that. When they press Approve, call `approve` with the draft's `approval_hash`, and the letter is paid from your balance. The
+hash covers the pages and the price, so what they saw is what we mail. A live key needs "My program" under "Who approves each
+letter?" for this. A test key does it as it is.
+
+```python
+draft = mailman.create_mail({
+    "product": "letter",
+    "service": "certified_err",
+    "from": sender,
+    "to": to,
+    "document": {"text": "Rent for unit 12 is past due..."},
+    "reference": "unit-12",
+}, idempotency_key="notice-unit-12-january")
+
+pdf = mailman.get_preview(draft["id"])       # show them the pages
+print(draft["total_cents"])                  # and the price
+if "address_warning" in draft:               # and what's doubtful
+    print(draft["address_warning"]["message"])
+
+letter = mailman.approve(draft["id"], draft["approval_hash"])  # they pressed Approve
+print(letter["state"], letter["cancel_until"])                 # paid, and until when it can be stopped
+
+mailman.cancel(letter["id"])                 # they changed their mind within 30 minutes
+```
+
+For your customer, `mailman.get_record(letter["id"], for_customer=True)` is the proof as one PDF, without the price and
+without our name.
+
 ## Let each user pay for their own letter
 
 This needs no payment code. Make a draft on your server and send the user to `approval_url`, a hosted checkout page. They see
@@ -225,7 +256,8 @@ The same event can arrive twice, so skip an `event["id"]` you have already handl
 
 Events: `mail.paid`, `mail.submitted`, `mail.printed`, `mail.mailed`, `mail.in_transit`, `mail.delivered`,
 `mail.receipt_ready`, `mail.returned`, `mail.canceled`, `mail.replaced`, `mail.failed`, `mail.refunded`, `mail.delivery_attempted`,
-`mail.refused`, `mail.unclaimed` and `mail.address_problem`.
+`mail.refused`, `mail.unclaimed` and `mail.address_problem`. In those and in `mail.returned`,
+`data["delivery_problem"]["code"]` says why: `refused`, `unclaimed`, `recipient_moved` or `address_problem`.
 
 ## Check on letters from a scheduled job
 

@@ -5,7 +5,7 @@ It prints your letter, puts it in an envelope with postage and mails it by USPS.
 One page by Certified Mail is $9.80, or $13.16 with an electronic return receipt. First-Class costs much less, and the form
 shows the exact price before you pay. No account needed. You pay by card, and you can cancel for 30 minutes.
 
-Building it into something? `pip install mailmanapi-sdk`, then see [From Python](#from-python).
+Building it into something? `pip install mailmanapi-sdk`, then `import mailmanapi`: see [From Python](#from-python).
 
 ## Mail one letter, with nothing to install
 
@@ -59,6 +59,9 @@ Your program can mail by itself: with a live key and a prepaid balance, `"send":
 in one call, up to a price you set, and nobody clicks anything. Repeat the call with the same `idempotency_key` and it
 never mails twice. We remember the key for 2 years. Or your user pays: a draft is free and needs no account or key, and
 its `approval_url` is a hosted checkout page with the print preview and the price. We mail it once they pay there.
+
+In between: your staff look at each letter in your own program, press Approve, and your balance pays. See
+[the example](https://github.com/mailmanapi/mailmanapi-python/blob/main/docs/examples.md#let-your-staff-approve-letters-in-your-own-program).
 
 ## Make a draft (no key needed)
 
