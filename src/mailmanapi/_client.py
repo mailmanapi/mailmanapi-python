@@ -128,7 +128,7 @@ class MailmanAPI:
         return pdf
 
     def verify_address(self, address: Mapping[str, Any]) -> dict[str, Any]:
-        """Checks a US address before you draft: deliverable, corrected, unconfirmed or undeliverable."""
+        """Checks a US address before you draft (it needs no name): deliverable, corrected, unconfirmed or undeliverable."""
         return self._request("POST", "/v1/addresses/verify", body={"address": dict(address)})
 
     def approve(self, id_or_mail_url: str, approval_hash: str) -> dict[str, Any]:
@@ -140,6 +140,35 @@ class MailmanAPI:
     def get_balance(self) -> dict[str, Any]:
         """The key owner's prepaid balance. Needs a key."""
         return self._request("GET", "/v1/balance")
+
+    def create_test_key(self) -> dict[str, Any]:
+        """A free test key, without an account. Every call works with ``key`` and nothing is printed, mailed or charged.
+
+        It can have one webhook, and stops working after 30 days without mail.
+        """
+        return self._request("POST", "/v1/test-keys")
+
+    def simulate(self, id_or_mail_url: str, to: str) -> dict[str, Any]:
+        """Moves an approved test piece to a step now, so your webhook gets each event within seconds.
+
+        ``to`` is ``printed``, ``mailed``, ``in_transit``, ``delivered``, ``receipt_ready`` or ``returned``. First-Class and
+        postcards end at ``mailed``; ``receipt_ready`` needs ``certified_err``. Real mail can't be moved.
+        """
+        mail_id, t = parse_mail_ref(id_or_mail_url)
+        return self._request("POST", f"/v1/mail/{quote(mail_id, safe='')}/simulate", body={"to": to}, query={"t": t} if t else None)
+
+    def create_webhook(self, url: str) -> dict[str, Any]:
+        """Tells your server about each change. Store the ``secret`` you get back: ``verify_webhook`` needs it."""
+        return self._request("POST", "/v1/webhooks", body={"url": url})
+
+    def list_webhooks(self) -> list[dict[str, Any]]:
+        """Your webhooks."""
+        found: list[dict[str, Any]] = self._request("GET", "/v1/webhooks")["webhooks"]
+        return found
+
+    def delete_webhook(self, webhook_id: str) -> dict[str, Any]:
+        """Stops a webhook and removes it."""
+        return self._request("DELETE", f"/v1/webhooks/{quote(webhook_id, safe='')}")
 
     def _request(self, method: str, path: str, **sent: Any) -> dict[str, Any]:
         data: dict[str, Any] = self._call(method, path, **sent)

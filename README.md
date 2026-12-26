@@ -11,8 +11,8 @@ pip install mailmanapi-sdk
 
 Your program can mail by itself: with a live key and a prepaid balance, `"send": True` prints and mails a letter or postcard
 in one call, up to a price you set, and nobody clicks anything. Repeat the call with the same `idempotency_key` and it
-never mails twice. We remember the key for 2 years. Or your user pays: a draft is free and needs no account or key, and its `approval_url` is a hosted
-checkout page where they check the letter and pay by card. A one-page letter is $1.67 with postage.
+never mails twice. We remember the key for 2 years. Or your user pays: a draft is free and needs no account or key, and
+its `approval_url` is a hosted checkout page where they check the letter and pay by card. A one-page letter is $1.67 with postage.
 
 ## Make a draft (no key needed)
 
@@ -68,8 +68,8 @@ piece = mailman.get_mail(letter["mail_url"])
 print(piece["state"], piece["tracking_number"])
 ```
 
-Or have your server told. Add its address under [Webhooks](https://mailmanapi.com/account/webhooks) in your account, and
-check each request with the signing secret you get there:
+Or have your server told. Call `mailman.create_webhook(url)` once, or add its address under
+[Webhooks](https://mailmanapi.com/account/webhooks) in your account, and check each request with the `secret` you get:
 
 ```python
 from mailmanapi import WebhookVerificationError, verify_webhook
@@ -89,6 +89,28 @@ def mail_hook():
 It needs the raw body: `request.get_data()` in Flask, `request.body` in Django, `await request.body()` in FastAPI. The
 same event can come twice, so skip an `event["id"]` you have already handled.
 
+## Try the whole trip in a minute
+
+`create_test_key()` answers with a free key, no account needed. Nothing it sends is printed or charged.
+
+```python
+from mailmanapi import MailmanAPI
+
+mailman = MailmanAPI(api_key=MailmanAPI().create_test_key()["key"])
+
+letter = mailman.create_mail({
+    "product": "letter",
+    "service": "certified_err",
+    "to": {"name": "R. Okafor", "line1": "700 Poplar St", "city": "Macon", "state": "GA", "zip": "31201"},
+    "from": {"name": "Sam Rivera", "line1": "206 Washington St SW", "city": "Atlanta", "state": "GA", "zip": "30334"},
+    "document": {"text": "Dear R. Okafor, your lease ends on January 31, 2027."},
+    "send": True,
+}, idempotency_key="first-letter-0001")
+
+done = mailman.simulate(letter["id"], "receipt_ready")  # every step at once, webhook events included
+open("receipt.pdf", "wb").write(mailman.get_receipt(done["id"]))
+```
+
 ## Good to know
 
 - Requests and answers are plain dicts with the API's own field names. Money is always whole US cents.
@@ -96,7 +118,7 @@ same event can come twice, so skip an `event["id"]` you have already handled.
 - `get_receipt(id)` is the signed return receipt as PDF bytes, once a `certified_err` letter's `state` is `receipt_ready`.
   USPS has no electronic return receipt for U.S. territories (such as Puerto Rico) and military addresses. Use `certified` there.
 - `list_mail(updated_since=...)` lists what changed since then, and `verify_address(address)` checks an address first.
-- `quote`, `list_mail_types`, `get_balance` and `approve` cover the rest.
+- `list_webhooks`, `delete_webhook`, `quote`, `list_mail_types`, `get_balance` and `approve` cover the rest.
 - There is no daily or monthly limit on letters.
 - Worked examples by task: [docs/examples.md](https://github.com/mailmanapi/mailmanapi-python/blob/main/docs/examples.md).
 - Python 3.9 or later. The only dependency is `certifi`.

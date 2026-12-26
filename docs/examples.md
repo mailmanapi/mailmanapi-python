@@ -1,7 +1,7 @@
 # MailmanAPI examples for Python
 
 Print and mail real US letters from an app: USPS Certified Mail with a return receipt, First-Class letters and postcards.
-Every example here runs with a free test key from [mailmanapi.com/account/keys](https://mailmanapi.com/account/keys),
+Every example here runs with a free test key (`curl -X POST https://mailmanapi.com/v1/test-keys`, no account needed),
 which does the whole trip on a simulated print partner. Nothing is printed, mailed or charged until you use a live key,
 or someone opens an `approval_url` and pays.
 
@@ -308,4 +308,5 @@ Use a test key, and pick what happens by the recipient's name:
 | Test Print Failure | The print partner rejects it |
 
 The 30-minute cancel window applies in test mode too. After it, a Certified letter with a return receipt takes about 25
-minutes to reach `receipt_ready`, and your test webhook hears each step.
+minutes to reach `receipt_ready`, and your test webhook hears each step. To skip the wait, `mailman.simulate(id, "receipt_ready")`
+takes the piece through every step now.

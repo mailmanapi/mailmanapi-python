@@ -29,7 +29,7 @@ def api(monkeypatch):
             self.end_headers()
             self.wfile.write(data)
 
-        do_GET = do_POST = answer
+        do_GET = do_POST = do_DELETE = answer
 
         def log_message(self, *args):
             pass
@@ -133,3 +133,21 @@ def test_list_receipt_and_address_check(api):
     assert api.seen[2]["body"] == {"address": {"line1": "700 Poplar St"}}
     with pytest.raises(TypeError, match="time zone"):
         client.list_mail(updated_since=datetime(2026, 12, 23))
+
+
+def test_a_test_key_a_move_and_a_webhook_reach_their_calls(api):
+    client = MailmanAPI("mm_test_x", base_url=api.url)
+    api.replies.extend([(201, {}, {"key": "mm_test_x"}), (200, {}, {"id": "x"}), (201, {}, {"id": "we_1"}),
+                    (200, {}, {"webhooks": [{"id": "we_1"}]}), (200, {}, {"id": "we_1"})])
+    client.create_test_key()
+    client.simulate("mp_abcdefghijklmnopqrst", "delivered")
+    client.create_webhook("https://example.com/hooks")
+    assert client.list_webhooks() == [{"id": "we_1"}]
+    client.delete_webhook("we_1")
+    assert [(r["method"], r["path"], r["body"]) for r in api.seen] == [
+        ("POST", "/v1/test-keys", None),
+        ("POST", "/v1/mail/mp_abcdefghijklmnopqrst/simulate", {"to": "delivered"}),
+        ("POST", "/v1/webhooks", {"url": "https://example.com/hooks"}),
+        ("GET", "/v1/webhooks", None),
+        ("DELETE", "/v1/webhooks/we_1", None),
+    ]
