@@ -140,6 +140,7 @@ same event can come twice, so skip an `event["id"]` you have already handled.
 - `MailmanAPIError` has `code`, `status`, `message`, `fix`, `field`, `retry_after` and `request_id`. Branch on `code`.
 - `get_receipt(id)` is the signed return receipt as PDF bytes, once a `certified_err` letter's `state` is `receipt_ready`.
 - `get_record(id)` is one PDF for your files: the letter, both addresses, the payment, every USPS scan and the receipt. `get_preview(id)` is the letter as it will print, and `get_page_image(id, 1)` one page of it as a PNG.
+- Before your prepaid balance runs out, your live webhook gets `balance.low`, and `balance.empty` when a letter had to wait. `test_webhook(id, "balance.low")` sends you one now.
 - `test_webhook(id)` sends your server a signed event now and says what it answered. `list_webhook_deliveries(id)` shows what was sent lately, `resume_webhook(id)` starts a paused one again, and `rotate_webhook_secret(id)` makes a new secret.
   USPS has no electronic return receipt for U.S. territories (such as Puerto Rico) and military addresses. Use `certified` there.
 - `options={"duplex": True}` prints a First-Class or Certified letter on both sides of the paper. It never costs more.

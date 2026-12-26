@@ -206,9 +206,11 @@ class MailmanAPI:
         """Stops a webhook and removes it."""
         return self._request("DELETE", f"/v1/webhooks/{quote(webhook_id, safe='')}")
 
-    def test_webhook(self, webhook_id: str) -> dict[str, Any]:
-        """Sends a signed test event to your server now, and says what it answered: ``delivered`` and ``status_code``."""
-        return self._request("POST", f"/v1/webhooks/{quote(webhook_id, safe='')}/test")
+    def test_webhook(self, webhook_id: str, type: Optional[str] = None) -> dict[str, Any]:
+        """Sends a signed test event to your server now, and says what it answered: ``delivered`` and ``status_code``.
+
+        ``type`` can be ``balance.low`` or ``balance.empty``, to try what your program does before its balance runs out."""
+        return self._request("POST", f"/v1/webhooks/{quote(webhook_id, safe='')}/test", body={"type": type} if type else None)
 
     def list_webhook_deliveries(self, webhook_id: str) -> list[dict[str, Any]]:
         """What we sent lately, what your server answered, and when we try again."""
