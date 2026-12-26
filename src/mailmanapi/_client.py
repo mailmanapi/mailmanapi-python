@@ -196,9 +196,9 @@ class MailmanAPI:
         """Moves an approved test piece to a step now, so your webhook gets each event within seconds.
 
         ``to`` is ``printed``, ``mailed``, ``in_transit``, ``delivered``, ``receipt_ready``, ``delivery_attempted``,
-        ``refused``, ``unclaimed``, ``address_problem`` or ``returned``. First-Class and postcards end at ``mailed``;
-        ``receipt_ready`` needs ``certified_err``. ``refused`` or ``unclaimed``, then ``returned``, rehearse a letter that
-        comes back: ``delivery_problem`` on the piece says why. Real mail can't be moved.
+        ``refused``, ``unclaimed``, ``address_problem``, ``recipient_moved`` or ``returned``. First-Class and postcards end
+        at ``mailed``; ``receipt_ready`` needs ``certified_err``. ``refused``, ``unclaimed`` or ``recipient_moved``, then
+        ``returned``, rehearse a letter that comes back: ``delivery_problem`` on the piece says why. Real mail can't be moved.
         """
         mail_id, t = parse_mail_ref(id_or_mail_url)
         return self._request("POST", f"/v1/mail/{quote(mail_id, safe='')}/simulate", body={"to": to}, query={"t": t} if t else None)
