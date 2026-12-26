@@ -135,7 +135,8 @@ def save_receipt(mail_id):
 save_receipt(notice["id"])
 ```
 
-If the letter was refused or nobody picked it up, there is no receipt and `state` becomes `returned`.
+If the letter was refused or nobody picked it up, there is no receipt. `delivery_problem` says which it was, and `state` becomes
+`returned` when the letter is back.
 
 ## Get a webhook when a letter is delivered
 
@@ -303,7 +304,9 @@ Use a test key, and pick what happens by the recipient's name:
 | Recipient name | What happens |
 | --- | --- |
 | Test Delivered | Printed, mailed, in transit, delivered, then the receipt for `certified_err` |
-| Test Returned | Comes back to the sender (Certified and Priority) |
+| Test Refused | The recipient refuses it, and it comes back (Certified and Priority) |
+| Test Unclaimed | USPS leaves a notice, nobody picks it up, and it comes back (Certified) |
+| Test Returned | The recipient has moved, and it comes back (Certified and Priority) |
 | Test Undeliverable | A draft with `address_warning`: the street could not be found. Sent anyway, Certified and Priority come back as `returned` |
 | Test Address Refused | The address is refused, so there is no draft |
 | Test Print Failure | The print partner rejects it |
@@ -311,3 +314,14 @@ Use a test key, and pick what happens by the recipient's name:
 The 30-minute cancel window applies in test mode too. After it, a Certified letter with a return receipt takes about 25
 minutes to reach `receipt_ready`, and your test webhook hears each step. To skip the wait, `mailman.simulate(id, "receipt_ready")`
 takes the piece through every step now.
+
+Practise a letter that comes back, too. `certified` is the body of any Certified letter:
+
+```python
+letter = mailman.create_mail({**certified, "send": True}, idempotency_key="refused-1")
+mailman.simulate(letter["id"], "refused")          # your webhook gets mail.refused
+back = mailman.simulate(letter["id"], "returned")  # and mail.returned
+print(back["delivery_problem"]["code"])            # refused
+```
+
+`unclaimed`, `address_problem` and `delivery_attempted` work the same way.
