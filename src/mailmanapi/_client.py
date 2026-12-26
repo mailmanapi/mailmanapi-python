@@ -138,9 +138,11 @@ class MailmanAPI:
         """The USPS electronic return receipt as PDF bytes, for ``certified_err`` once ``state`` is ``receipt_ready``."""
         return self._file(id_or_mail_url, "receipt")
 
-    def get_record(self, id_or_mail_url: str) -> bytes:
-        """The mailing record as PDF bytes: the letter, both addresses, the payment, every USPS scan, and the receipt once there is one."""
-        return self._file(id_or_mail_url, "record")
+    def get_record(self, id_or_mail_url: str, *, for_customer: bool = False) -> bytes:
+        """The mailing record as PDF bytes: the letter, both addresses, the payment, every USPS scan, and the receipt once there is one.
+
+        ``for_customer`` leaves out the price, the payment, your reference and our name, so you can hand it to your own customer."""
+        return self._file(id_or_mail_url, "record", {"for": "customer"} if for_customer else {})
 
     def get_preview(self, id_or_mail_url: str) -> bytes:
         """The piece as it will print, as PDF bytes. It is there as soon as the draft is."""
@@ -233,9 +235,9 @@ class MailmanAPI:
         """A new signing ``secret``, shown once. For 24 hours events carry a signature from the old one too."""
         return self._request("POST", f"/v1/webhooks/{quote(webhook_id, safe='')}/rotate")
 
-    def _file(self, id_or_mail_url: str, path: str) -> bytes:
+    def _file(self, id_or_mail_url: str, path: str, more: Mapping[str, str] = {}) -> bytes:
         mail_id, t = parse_mail_ref(id_or_mail_url)
-        data: bytes = self._call("GET", f"/v1/mail/{quote(mail_id, safe='')}/{path}", query={"t": t} if t else None, raw=True)
+        data: bytes = self._call("GET", f"/v1/mail/{quote(mail_id, safe='')}/{path}", query={**({"t": t} if t else {}), **more} or None, raw=True)
         return data
 
     def _request(self, method: str, path: str, **sent: Any) -> dict[str, Any]:
