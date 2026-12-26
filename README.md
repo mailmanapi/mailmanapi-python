@@ -103,6 +103,10 @@ If it can't be sent, `MailmanAPIError` says why. When the draft was made, `error
 still pay for it. You can cancel for 30 minutes with `mailman.cancel(letter["id"])`. A test key runs the same calls for
 free, and nothing is mailed.
 
+For mail that goes out on a day, add `"send_date": "2027-01-20"`, up to 180 days ahead. It is paid when you send it, and you
+can cancel until it prints, the mailing day before, and get everything back. `"document": {"text": ..., "attachments":
+[{"pdf_base64": ...}]}` prints an invoice, a contract or a photo behind the letter.
+
 One person can pay for up to 100 letters at once: `mailman.bundle_approvals([d["approval_url"] for d in drafts])` returns
 one hosted checkout page for all of them.
 
@@ -144,7 +148,7 @@ same event can come twice, so skip an `event["id"]` you have already handled.
 - `test_webhook(id)` sends your server a signed event now and says what it answered. `list_webhook_deliveries(id)` shows what was sent lately, `resume_webhook(id)` starts a paused one again, and `rotate_webhook_secret(id)` makes a new secret.
   USPS has no electronic return receipt for U.S. territories (such as Puerto Rico) and military addresses. Use `certified` there.
 - `options={"duplex": True}` prints a First-Class or Certified letter on both sides of the paper. It never costs more.
-- `list_mail(reference="INV-1042")` finds a letter by your own number, `list_mail(updated_since=...)` lists what changed since then, `verify_address(address)` checks an address first, and `verify_addresses(rows)` up to 300 in one call.
+- `list_mail(reference="INV-1042")` finds a letter by your own number, `list_mail(updated_since=...)` lists what changed since then, `list_mail(created_since="2027-01-01", created_before="2027-02-01")` lists a month, `verify_address(address)` checks an address first, and `verify_addresses(rows)` up to 300 in one call.
 - Every call of the API has its own method: also `set_reference`, `create_sample_copy`, `list_webhooks`, `delete_webhook`, `quote`, `list_mail_types`, `get_balance`, `top_up` and `approve`.
 - There is no daily or monthly limit on letters.
 - Worked examples by task: [docs/examples.md](https://github.com/mailmanapi/mailmanapi-python/blob/main/docs/examples.md).

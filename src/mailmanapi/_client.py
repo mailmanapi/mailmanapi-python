@@ -5,7 +5,7 @@ import os
 import re
 import ssl
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Any, Iterable, Mapping, Optional, Union
 from urllib.error import HTTPError
 from urllib.parse import parse_qs, quote, urlencode, urlsplit
@@ -80,7 +80,9 @@ class MailmanAPI:
 
         With ``"send": True`` in the request it is mailed in this one call, from your prepaid balance. That needs your
         own ``idempotency_key``: a key made up for each call would let a retry mail, and pay for, a second letter.
-        ``max_total_cents`` is the most it may cost. With ``"hold_on_warning": True`` a letter whose address we couldn't
+        ``"send_date": "2027-01-20"`` is the day it goes to USPS, up to 180 days ahead: you can cancel until it prints, the
+        mailing day before. ``"attachments"`` in the document are PDFs or photos that print behind a letter.
+        ``max_total_cents`` is the most it may cost. With ``"hold_on_warning": True`` a letter whose addresses we couldn't
         confirm, or with a blank such as [Your Name] left in, isn't mailed: the call raises ``held_on_warning`` and
         ``error.draft`` has the saved draft.
         """
@@ -100,7 +102,7 @@ class MailmanAPI:
         return self._request("GET", f"/v1/mail/{quote(mail_id, safe='')}", query={"t": t} if t else None)
 
     def cancel(self, id_or_mail_url: str) -> dict[str, Any]:
-        """Cancels a draft, or a letter in the 30 minutes after it was paid for. The money goes back."""
+        """Cancels a draft, or a letter that hasn't gone to print: until its ``cancel_until``. The money goes back."""
         mail_id, t = parse_mail_ref(id_or_mail_url)
         return self._request("POST", f"/v1/mail/{quote(mail_id, safe='')}/cancel", body={}, query={"t": t} if t else None)
 
@@ -112,17 +114,23 @@ class MailmanAPI:
         return self._request("POST", "/v1/approvals/bundle", body={"approval_urls": list(approval_urls)})
 
     def list_mail(self, *, limit: Optional[int] = None, cursor: Optional[str] = None,
-                  updated_since: Optional[Union[str, datetime]] = None, reference: Optional[str] = None) -> dict[str, Any]:
+                  updated_since: Optional[Union[str, datetime]] = None, reference: Optional[str] = None,
+                  created_since: Optional[Union[str, date]] = None, created_before: Optional[Union[str, date]] = None) -> dict[str, Any]:
         """The pieces made with your key, newest first. Pass ``next_cursor`` back as ``cursor`` until it is None.
 
         ``updated_since`` lists only pieces that changed after that time. A ``datetime`` needs a time zone.
+        ``created_since`` and ``created_before`` list a stretch, such as a month: a ``date`` or ``"2027-01-01"`` starts at midnight UTC.
         ``reference`` lists only pieces with exactly that reference: your own invoice or matter number.
         """
-        if isinstance(updated_since, datetime):
-            if updated_since.tzinfo is None:
-                raise TypeError("updated_since needs a time zone, such as datetime.now(timezone.utc).")
-            updated_since = updated_since.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
-        query = {"limit": str(limit) if limit is not None else None, "cursor": cursor, "updated_since": updated_since,
+        def when(name: str, value: Optional[Union[str, date]]) -> Optional[str]:
+            if not isinstance(value, datetime):
+                return value.isoformat() if isinstance(value, date) else value
+            if value.tzinfo is None:
+                raise TypeError(f"{name} needs a time zone, such as datetime.now(timezone.utc).")
+            return value.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+
+        query = {"limit": str(limit) if limit is not None else None, "cursor": cursor, "updated_since": when("updated_since", updated_since),
+                 "created_since": when("created_since", created_since), "created_before": when("created_before", created_before),
                  "reference": reference}
         return self._request("GET", "/v1/mail", query={k: v for k, v in query.items() if v})
 

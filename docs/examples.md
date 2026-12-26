@@ -55,6 +55,51 @@ print(reminder["id"], reminder["state"], reminder["total_cents"])
 
 Save `reminder["id"]` on the invoice. You can cancel until `reminder["cancel_until"]`, 30 minutes after it was sent.
 
+## Mail invoices that go out on a date
+
+A billing job can make its letters on any day, and each one goes to USPS on its `send_date`. The invoice prints behind the
+letter. Run the job twice and nothing mails twice: the same key gives you the letter it already made, also when the PDF was
+built again.
+
+```python
+import base64
+from datetime import date, timedelta
+
+
+def mail_invoice(invoice):
+    return mailman.create_mail(
+        {
+            "product": "letter",
+            "service": "first_class",
+            "from": sender,
+            "to": invoice["customer_address"],
+            "document": {
+                "text": f"Dear {invoice['customer_name']},\n\nYour invoice {invoice['number']} is behind this page.\n\nSam Rivera",
+                "attachments": [{"pdf_base64": base64.b64encode(invoice["pdf"]).decode()}],  # or pdf_url. Up to 10, photos too
+            },
+            "reference": invoice["number"],
+            "send": True,
+            "send_date": invoice["mail_on"],  # the day USPS gets it, up to 180 days ahead
+            "max_total_cents": 500,
+            "hold_on_warning": True,
+        },
+        idempotency_key=f"invoice-{invoice['number']}",
+    )
+
+
+dated = mail_invoice({
+    "number": "INV-1043", "customer_name": "R. Okafor", "customer_address": to, "pdf": Path("letter.pdf").read_bytes(),
+    "mail_on": (date.today() + timedelta(days=21)).isoformat(),
+})
+print(dated["status"]["person"])  # It goes to USPS on Wed, Jan 20. You can cancel until Jan 19, 9:00 AM Eastern.
+
+mailman.cancel(dated["id"])  # until then, everything goes back to your balance
+
+january = mailman.list_mail(created_since="2027-01-01", created_before="2027-02-01", limit=100)
+```
+
+The price comes out of your balance when you send it. Sundays and postal holidays move to the next mailing day.
+
 ## Let each user pay for their own letter
 
 This needs no payment code. Make a draft on your server and send the user to `approval_url`, a hosted checkout page. They see
