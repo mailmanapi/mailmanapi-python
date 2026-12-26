@@ -104,6 +104,9 @@ If it can't be sent, `MailmanAPIError` says why. When the draft was made, `error
 still pay for it. You can cancel for 30 minutes with `mailman.cancel(letter["id"])`. A test key runs the same calls for
 free, and nothing is mailed.
 
+A First-Class letter has no tracking number. USPS still reports most of them as `in_transit` and `delivered`, worked out from the carrier's route, so it isn't proof, and don't wait for it. We can't promise word of one that comes back, and postcards end at `mailed`. When you need to know, send Certified. The recipient's name picks how a test ends: `Test Returned`, `Test Refused`, `Test Empty Balance` (your send is
+refused, as with no money left) and [others](https://mailmanapi.com/developers#test-recipients).
+
 For mail that goes out on a day, add `"send_date": "2027-01-20"`, up to 180 days ahead. It is paid when you send it, and you
 can cancel until it prints, the mailing day before, and get everything back. `"document": {"text": ..., "attachments":
 [{"pdf_base64": ...}]}` prints an invoice, a contract or a photo behind the letter. `"document":

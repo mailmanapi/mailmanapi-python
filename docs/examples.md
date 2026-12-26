@@ -255,6 +255,8 @@ Render your template (Jinja, Django) to one string. Put the CSS in a `<style>` t
 Nothing loads from outside and scripts don't run. It prints on US Letter with 1-inch margins unless your CSS sets
 others. The addresses print on their own page, so leave no space for them.
 
+Nobody signs a letter we print by hand. If it needs a signature, put a picture of it in your HTML or PDF, or type the name under the closing.
+
 ```python
 html = """<!doctype html><html><head><style>
   body { font: 12pt Arial, sans-serif } td { padding: 4pt 12pt 4pt 0 }
@@ -380,10 +382,11 @@ Use a test key, and pick what happens by the recipient's name:
 | Test Undeliverable | A draft with `address_warning`: the street could not be found. Sent anyway, Certified and Priority come back as `returned` |
 | Test Address Refused | The address is refused, so there is no draft |
 | Test Print Failure | The print partner rejects it |
+| Test Empty Balance | Your send is refused with `insufficient_balance`, as with no money left. The draft is saved |
 
 The 30-minute cancel window applies in test mode too. After it, a Certified letter with a return receipt takes about 25
 minutes to reach `receipt_ready`, and your test webhook hears each step. To skip the wait, `mailman.simulate(id, "receipt_ready")`
-takes the piece through every step now.
+takes the piece through every step now. A First-Class test letter stops at `mailed` until you move it on.
 
 Practise a letter that comes back, too. `certified` is the body of any Certified letter:
 
