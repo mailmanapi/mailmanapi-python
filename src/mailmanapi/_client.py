@@ -109,16 +109,18 @@ class MailmanAPI:
         return self._request("POST", "/v1/approvals/bundle", body={"approval_urls": list(approval_urls)})
 
     def list_mail(self, *, limit: Optional[int] = None, cursor: Optional[str] = None,
-                  updated_since: Optional[Union[str, datetime]] = None) -> dict[str, Any]:
+                  updated_since: Optional[Union[str, datetime]] = None, reference: Optional[str] = None) -> dict[str, Any]:
         """The pieces made with your key, newest first. Pass ``next_cursor`` back as ``cursor`` until it is None.
 
         ``updated_since`` lists only pieces that changed after that time. A ``datetime`` needs a time zone.
+        ``reference`` lists only pieces with exactly that reference: your own invoice or matter number.
         """
         if isinstance(updated_since, datetime):
             if updated_since.tzinfo is None:
                 raise TypeError("updated_since needs a time zone, such as datetime.now(timezone.utc).")
             updated_since = updated_since.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
-        query = {"limit": str(limit) if limit is not None else None, "cursor": cursor, "updated_since": updated_since}
+        query = {"limit": str(limit) if limit is not None else None, "cursor": cursor, "updated_since": updated_since,
+                 "reference": reference}
         return self._request("GET", "/v1/mail", query={k: v for k, v in query.items() if v})
 
     def get_receipt(self, id_or_mail_url: str) -> bytes:

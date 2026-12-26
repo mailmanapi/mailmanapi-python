@@ -93,7 +93,7 @@ letter = mailman.create_mail(
         **request,
         "send": True,
         "max_total_cents": 1500,  # never pay more than this
-        "hold_on_warning": True,  # a doubtful address or a blank left in waits as a draft
+        "hold_on_warning": True,  # a doubtful address, a blank left in or a repeat waits as a draft
     },
     idempotency_key=f"invoice-{invoice_id}-reminder",  # a retry never mails twice
 )
@@ -140,7 +140,8 @@ same event can come twice, so skip an `event["id"]` you have already handled.
 - `MailmanAPIError` has `code`, `status`, `message`, `fix`, `field`, `retry_after` and `request_id`. Branch on `code`.
 - `get_receipt(id)` is the signed return receipt as PDF bytes, once a `certified_err` letter's `state` is `receipt_ready`.
   USPS has no electronic return receipt for U.S. territories (such as Puerto Rico) and military addresses. Use `certified` there.
-- `list_mail(updated_since=...)` lists what changed since then, and `verify_address(address)` checks an address first.
+- `options={"duplex": True}` prints a First-Class or Certified letter on both sides of the paper. It never costs more.
+- `list_mail(reference="INV-1042")` finds a letter by your own number, `list_mail(updated_since=...)` lists what changed since then, and `verify_address(address)` checks an address first.
 - `list_webhooks`, `delete_webhook`, `quote`, `list_mail_types`, `get_balance` and `approve` cover the rest.
 - There is no daily or monthly limit on letters.
 - Worked examples by task: [docs/examples.md](https://github.com/mailmanapi/mailmanapi-python/blob/main/docs/examples.md).
