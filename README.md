@@ -1,18 +1,63 @@
 # MailmanAPI for Python
 
-Send real US letters, Certified Mail and postcards from Python. We print the letter, mail it by USPS and track it. With
-Certified Mail you can get the signed return receipt back as a PDF. (Not related to GNU Mailman, the mailing-list software.)
+Send real US letters, Certified Mail and postcards from a link or from Python, through [MailmanAPI](https://mailmanapi.com).
+It prints your letter, puts it in an envelope with postage and mails it by USPS.
+One page by Certified Mail is $9.80, or $13.16 with an electronic return receipt. First-Class costs much less, and the form
+shows the exact price before you pay. No account needed. You pay by card, and you can cancel for 30 minutes.
 
-The package is `mailmanapi-sdk` and you import it as `mailmanapi`. The `mailman-api` package on PyPI is something else.
+Building it into something? `pip install mailmanapi-sdk`, then see [From Python](#from-python).
+
+## Mail one letter, with nothing to install
+
+Open a link to the order form with the letter and both addresses already in it. ChatGPT, Claude or any other assistant can
+write that link for you from this example:
+
+```text
+https://mailmanapi.com/send?ref=ai-link#service=first_class&to_name=R.%20Okafor&to_line1=700%20Poplar%20St&to_city=Macon&to_state=GA&to_zip=31201&from_name=Sam%20Rivera&from_line1=206%20Washington%20St%20SW&from_city=Atlanta&from_state=GA&from_zip=30334&letter=Dear%20R.%20Okafor%2C%0A%0AI%20moved%20out%20of%2012%20Elm%20Court%20on%20November%2030.%20Please%20return%20my%20%241%2C450%20deposit%20within%2014%20days.%0A%0ASincerely%2C%0ASam%20Rivera
+```
+
+`service` is `first_class`, `certified` or `certified_err`, which adds the return receipt. Percent-encode every value. You
+check the pages and pay there; nothing is mailed or charged before that. The form fills in when a person opens the link in a
+browser. An assistant that opens it sees an empty form, because only a browser reads the part after the `#`.
+
+## From Python
 
 ```sh
 pip install mailmanapi-sdk
 ```
 
+You install it as `mailmanapi-sdk` and import it as `mailmanapi`. The `mailman-api` package on PyPI is something else, and
+none of this is related to GNU Mailman, the mailing-list software. With Certified Mail you can get the signed return receipt
+back as a PDF.
+
+### Try it in a minute
+
+`create_test_key()` answers with a free key, no account needed. Nothing it sends is printed or charged.
+
+```python
+from mailmanapi import MailmanAPI
+
+mailman = MailmanAPI(api_key=MailmanAPI().create_test_key()["key"])
+
+letter = mailman.create_mail({
+    "product": "letter",
+    "service": "certified_err",
+    "to": {"name": "R. Okafor", "line1": "700 Poplar St", "city": "Macon", "state": "GA", "zip": "31201"},
+    "from": {"name": "Sam Rivera", "line1": "206 Washington St SW", "city": "Atlanta", "state": "GA", "zip": "30334"},
+    "document": {"text": "Dear R. Okafor, your lease ends on January 31, 2027."},
+    "send": True,
+}, idempotency_key="first-letter-0001")
+
+done = mailman.simulate(letter["id"], "receipt_ready")  # every step at once, webhook events included
+open("receipt.pdf", "wb").write(mailman.get_receipt(done["id"]))
+```
+
+### Who pays
+
 Your program can mail by itself: with a live key and a prepaid balance, `"send": True` prints and mails a letter or postcard
 in one call, up to a price you set, and nobody clicks anything. Repeat the call with the same `idempotency_key` and it
 never mails twice. We remember the key for 2 years. Or your user pays: a draft is free and needs no account or key, and
-its `approval_url` is a hosted checkout page where they check the letter and pay by card. A one-page letter is $1.67 with postage.
+its `approval_url` is a hosted checkout page with the print preview and the price. We mail it once they pay there.
 
 ## Make a draft (no key needed)
 
@@ -88,28 +133,6 @@ def mail_hook():
 
 It needs the raw body: `request.get_data()` in Flask, `request.body` in Django, `await request.body()` in FastAPI. The
 same event can come twice, so skip an `event["id"]` you have already handled.
-
-## Try the whole trip in a minute
-
-`create_test_key()` answers with a free key, no account needed. Nothing it sends is printed or charged.
-
-```python
-from mailmanapi import MailmanAPI
-
-mailman = MailmanAPI(api_key=MailmanAPI().create_test_key()["key"])
-
-letter = mailman.create_mail({
-    "product": "letter",
-    "service": "certified_err",
-    "to": {"name": "R. Okafor", "line1": "700 Poplar St", "city": "Macon", "state": "GA", "zip": "31201"},
-    "from": {"name": "Sam Rivera", "line1": "206 Washington St SW", "city": "Atlanta", "state": "GA", "zip": "30334"},
-    "document": {"text": "Dear R. Okafor, your lease ends on January 31, 2027."},
-    "send": True,
-}, idempotency_key="first-letter-0001")
-
-done = mailman.simulate(letter["id"], "receipt_ready")  # every step at once, webhook events included
-open("receipt.pdf", "wb").write(mailman.get_receipt(done["id"]))
-```
 
 ## Good to know
 
