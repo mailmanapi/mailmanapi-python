@@ -270,6 +270,24 @@ elif check["status"] == "corrected":
     print(check["address"])  # use this one
 ```
 
+### A whole spreadsheet
+
+One call checks up to 300 rows, and each row gets its own answer. An empty `line2`, a state in small letters and a ZIP Code
+that lost its first zero in Excel are fine, and other columns are left out.
+
+```python
+import csv
+
+with open("tenants.csv", newline="", encoding="utf-8-sig") as file:  # columns: name, line1, line2, city, state, zip
+    rows = list(csv.DictReader(file))
+
+checked = mailman.verify_addresses(rows)
+print(checked["counts"])
+for row, result in zip(rows, checked["results"]):
+    if result["status"] in ("unconfirmed", "undeliverable", "unchecked"):
+        print(row["name"], "-", result["message"])
+```
+
 ## How many letters can I mail?
 
 As many as you want. There is no daily or monthly limit on letters, and no minimum. The only cap on spending is the

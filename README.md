@@ -143,7 +143,7 @@ same event can come twice, so skip an `event["id"]` you have already handled.
 - `test_webhook(id)` sends your server a signed event now and says what it answered. `list_webhook_deliveries(id)` shows what was sent lately, `resume_webhook(id)` starts a paused one again, and `rotate_webhook_secret(id)` makes a new secret.
   USPS has no electronic return receipt for U.S. territories (such as Puerto Rico) and military addresses. Use `certified` there.
 - `options={"duplex": True}` prints a First-Class or Certified letter on both sides of the paper. It never costs more.
-- `list_mail(reference="INV-1042")` finds a letter by your own number, `list_mail(updated_since=...)` lists what changed since then, and `verify_address(address)` checks an address first.
+- `list_mail(reference="INV-1042")` finds a letter by your own number, `list_mail(updated_since=...)` lists what changed since then, `verify_address(address)` checks an address first, and `verify_addresses(rows)` up to 300 in one call.
 - Every call of the API has its own method: also `set_reference`, `create_sample_copy`, `list_webhooks`, `delete_webhook`, `quote`, `list_mail_types`, `get_balance`, `top_up` and `approve`.
 - There is no daily or monthly limit on letters.
 - Worked examples by task: [docs/examples.md](https://github.com/mailmanapi/mailmanapi-python/blob/main/docs/examples.md).

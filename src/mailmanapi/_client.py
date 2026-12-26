@@ -6,7 +6,7 @@ import re
 import ssl
 import uuid
 from datetime import datetime, timezone
-from typing import Any, Mapping, Optional, Union
+from typing import Any, Iterable, Mapping, Optional, Union
 from urllib.error import HTTPError
 from urllib.parse import parse_qs, quote, urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, HTTPSHandler, Request, build_opener
@@ -156,6 +156,10 @@ class MailmanAPI:
     def verify_address(self, address: Mapping[str, Any]) -> dict[str, Any]:
         """Checks a US address before you draft (it needs no name): deliverable, corrected, unconfirmed or undeliverable."""
         return self._request("POST", "/v1/addresses/verify", body={"address": dict(address)})
+
+    def verify_addresses(self, addresses: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
+        """Checks up to 300 addresses in one call, such as a spreadsheet's rows. ``results`` has an answer for each, in the same order."""
+        return self._request("POST", "/v1/addresses/verify-list", body={"addresses": [dict(address) for address in addresses]})
 
     def approve(self, id_or_mail_url: str, approval_hash: str) -> dict[str, Any]:
         """Approves a draft with a key whose owner allowed that. Pass the draft's exact ``approval_hash``."""

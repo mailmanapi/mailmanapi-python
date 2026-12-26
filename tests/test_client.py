@@ -121,10 +121,11 @@ def test_the_key_comes_from_the_environment_and_stays_out_of_repr(api, monkeypat
 def test_list_receipt_and_address_check(api):
     client = MailmanAPI(base_url=api.url, api_key="mm_test_example")
     api.replies += [(200, {}, {"mail": [], "next_cursor": None}), (200, {"content-type": "application/pdf"}, b"%PDF-1.7 receipt"),
-                    (200, {}, {"status": "deliverable"}), (404, {}, {"error": {"code": "receipt_not_ready", "message": "Not yet."}})]
+                    (200, {}, {"status": "deliverable"}), (200, {}, {"results": []}), (404, {}, {"error": {"code": "receipt_not_ready", "message": "Not yet."}})]
     assert client.list_mail(limit=5, reference="INV-1042", updated_since=datetime(2026, 12, 23, 5, tzinfo=timezone(timedelta(hours=-5))))["mail"] == []
     assert client.get_receipt("mp_abcdefghijklmnopqrst") == b"%PDF-1.7 receipt"
     assert client.verify_address({"line1": "700 Poplar St"})["status"] == "deliverable"
+    assert client.verify_addresses(row for row in [{"line1": "24 Beacon St", "line2": "", "zip": 2108}]) == {"results": []}
     with pytest.raises(MailmanAPIError) as failed:
         client.get_receipt("mp_abcdefghijklmnopqrst")
     assert failed.value.code == "receipt_not_ready"
