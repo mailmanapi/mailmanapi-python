@@ -125,9 +125,30 @@ class MailmanAPI:
 
     def get_receipt(self, id_or_mail_url: str) -> bytes:
         """The USPS electronic return receipt as PDF bytes, for ``certified_err`` once ``state`` is ``receipt_ready``."""
+        return self._file(id_or_mail_url, "receipt")
+
+    def get_record(self, id_or_mail_url: str) -> bytes:
+        """The mailing record as PDF bytes: the letter, both addresses, the payment, every USPS scan, and the receipt once there is one."""
+        return self._file(id_or_mail_url, "record")
+
+    def get_preview(self, id_or_mail_url: str) -> bytes:
+        """The piece as it will print, as PDF bytes. It is there as soon as the draft is."""
+        return self._file(id_or_mail_url, "preview")
+
+    def get_page_image(self, id_or_mail_url: str, page: int = 1) -> bytes:
+        """One page of the piece as a PNG. Pages start at 1; 0 is the address sheet, when ``proof["pages"]`` has one."""
+        return self._file(id_or_mail_url, f"pages/{int(page)}.png")
+
+    def set_reference(self, id_or_mail_url: str, reference: Optional[str]) -> dict[str, Any]:
+        """Sets your own reference on a piece, before or after it is paid. ``None`` clears it. It is never printed."""
         mail_id, t = parse_mail_ref(id_or_mail_url)
-        pdf: bytes = self._call("GET", f"/v1/mail/{quote(mail_id, safe='')}/receipt", query={"t": t} if t else None, raw=True)
-        return pdf
+        return self._request("POST", f"/v1/mail/{quote(mail_id, safe='')}/reference", body={"reference": reference},
+                             query={"t": t} if t else None)
+
+    def create_sample_copy(self, id_or_mail_url: str) -> dict[str, Any]:
+        """A First-Class draft of the same letter, addressed to its sender. It has its own price and approval."""
+        mail_id, t = parse_mail_ref(id_or_mail_url)
+        return self._request("POST", f"/v1/mail/{quote(mail_id, safe='')}/sample", query={"t": t} if t else None)
 
     def verify_address(self, address: Mapping[str, Any]) -> dict[str, Any]:
         """Checks a US address before you draft (it needs no name): deliverable, corrected, unconfirmed or undeliverable."""
@@ -142,6 +163,10 @@ class MailmanAPI:
     def get_balance(self) -> dict[str, Any]:
         """The key owner's prepaid balance. Needs a key."""
         return self._request("GET", "/v1/balance")
+
+    def top_up(self, *, amount_cents: Optional[int] = None) -> dict[str, Any]:
+        """``account_url``, the page where the key's owner signs in and adds funds. This call charges nothing."""
+        return self._request("POST", "/v1/balance/top-up", body={} if amount_cents is None else {"amount_cents": amount_cents})
 
     def create_test_key(self) -> dict[str, Any]:
         """A free test key, without an account. Every call works with ``key`` and nothing is printed, mailed or charged.
@@ -171,6 +196,28 @@ class MailmanAPI:
     def delete_webhook(self, webhook_id: str) -> dict[str, Any]:
         """Stops a webhook and removes it."""
         return self._request("DELETE", f"/v1/webhooks/{quote(webhook_id, safe='')}")
+
+    def test_webhook(self, webhook_id: str) -> dict[str, Any]:
+        """Sends a signed test event to your server now, and says what it answered: ``delivered`` and ``status_code``."""
+        return self._request("POST", f"/v1/webhooks/{quote(webhook_id, safe='')}/test")
+
+    def list_webhook_deliveries(self, webhook_id: str) -> list[dict[str, Any]]:
+        """What we sent lately, what your server answered, and when we try again."""
+        found: list[dict[str, Any]] = self._request("GET", f"/v1/webhooks/{quote(webhook_id, safe='')}/deliveries")["deliveries"]
+        return found
+
+    def resume_webhook(self, webhook_id: str) -> dict[str, Any]:
+        """Starts a paused webhook again and sends every event of the last 30 days that your server hasn't taken."""
+        return self._request("POST", f"/v1/webhooks/{quote(webhook_id, safe='')}/resume")
+
+    def rotate_webhook_secret(self, webhook_id: str) -> dict[str, Any]:
+        """A new signing ``secret``, shown once. For 24 hours events carry a signature from the old one too."""
+        return self._request("POST", f"/v1/webhooks/{quote(webhook_id, safe='')}/rotate")
+
+    def _file(self, id_or_mail_url: str, path: str) -> bytes:
+        mail_id, t = parse_mail_ref(id_or_mail_url)
+        data: bytes = self._call("GET", f"/v1/mail/{quote(mail_id, safe='')}/{path}", query={"t": t} if t else None, raw=True)
+        return data
 
     def _request(self, method: str, path: str, **sent: Any) -> dict[str, Any]:
         data: dict[str, Any] = self._call(method, path, **sent)

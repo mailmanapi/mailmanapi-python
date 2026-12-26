@@ -277,7 +277,7 @@ same `idempotency_key` and body: you get the same letter, never a second one. A 
 ```python
 try:
     mailman.create_mail({"product": "letter", "service": "first_class", "from": sender,
-                         "to": {**to, "name": "Test Undeliverable"}, "document": {"text": "Hello"}})
+                         "to": {**to, "name": "Test Address Refused"}, "document": {"text": "Hello"}})
 except MailmanAPIError as error:
     if error.code == "address_undeliverable":
         print("Ask for a better address:", error)
@@ -304,7 +304,8 @@ Use a test key, and pick what happens by the recipient's name:
 | --- | --- |
 | Test Delivered | Printed, mailed, in transit, delivered, then the receipt for `certified_err` |
 | Test Returned | Comes back to the sender (Certified and Priority) |
-| Test Undeliverable | The address is refused, so there is no draft |
+| Test Undeliverable | A draft with `address_warning`: the street could not be found. Sent anyway, Certified and Priority come back as `returned` |
+| Test Address Refused | The address is refused, so there is no draft |
 | Test Print Failure | The print partner rejects it |
 
 The 30-minute cancel window applies in test mode too. After it, a Certified letter with a return receipt takes about 25

@@ -139,10 +139,12 @@ same event can come twice, so skip an `event["id"]` you have already handled.
 - Requests and answers are plain dicts with the API's own field names. Money is always whole US cents.
 - `MailmanAPIError` has `code`, `status`, `message`, `fix`, `field`, `retry_after` and `request_id`. Branch on `code`.
 - `get_receipt(id)` is the signed return receipt as PDF bytes, once a `certified_err` letter's `state` is `receipt_ready`.
+- `get_record(id)` is one PDF for your files: the letter, both addresses, the payment, every USPS scan and the receipt. `get_preview(id)` is the letter as it will print, and `get_page_image(id, 1)` one page of it as a PNG.
+- `test_webhook(id)` sends your server a signed event now and says what it answered. `list_webhook_deliveries(id)` shows what was sent lately, `resume_webhook(id)` starts a paused one again, and `rotate_webhook_secret(id)` makes a new secret.
   USPS has no electronic return receipt for U.S. territories (such as Puerto Rico) and military addresses. Use `certified` there.
 - `options={"duplex": True}` prints a First-Class or Certified letter on both sides of the paper. It never costs more.
 - `list_mail(reference="INV-1042")` finds a letter by your own number, `list_mail(updated_since=...)` lists what changed since then, and `verify_address(address)` checks an address first.
-- `list_webhooks`, `delete_webhook`, `quote`, `list_mail_types`, `get_balance` and `approve` cover the rest.
+- Every call of the API has its own method: also `set_reference`, `create_sample_copy`, `list_webhooks`, `delete_webhook`, `quote`, `list_mail_types`, `get_balance`, `top_up` and `approve`.
 - There is no daily or monthly limit on letters.
 - Worked examples by task: [docs/examples.md](https://github.com/mailmanapi/mailmanapi-python/blob/main/docs/examples.md).
 - Python 3.9 or later. The only dependency is `certifi`.
