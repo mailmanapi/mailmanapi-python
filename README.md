@@ -1,6 +1,7 @@
 # MailmanAPI for Python
 
-Send real US letters, Certified Mail and postcards from a link or from Python, through [MailmanAPI](https://mailmanapi.com).
+Send USPS Certified Mail with the signed return receipt, letters and postcards from a link or from Python, through
+[MailmanAPI](https://mailmanapi.com).
 It prints your letter, puts it in an envelope with postage and mails it by USPS.
 One page by Certified Mail is $9.80, or $13.16 with an electronic return receipt. First-Class costs much less, and the form
 shows the exact price before you pay. No account needed. You pay by card, and you can cancel for 30 minutes.
