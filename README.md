@@ -3,11 +3,13 @@
 Send USPS Certified Mail with the signed return receipt, letters and postcards from a link or from Python, through
 [MailmanAPI](https://mailmanapi.com).
 It prints your letter, puts it in an envelope with postage and mails it by USPS.
-One page by Certified Mail is $9.80, or $13.16 with an electronic return receipt. First-Class costs much less, and the form
-shows the exact price before you pay. No account needed. You pay by card, and you can cancel for 30 minutes.
+One page by Certified Mail is $9.80, or $13.16 with an electronic return receipt. One page by First-Class is $1.49, postage
+included, and the form shows the exact price before you pay. No account needed. You pay by card, and you can cancel for 30 minutes.
 
-Building it into something? [Test a whole letter](#test-a-letter-from-your-code-without-an-account) from your code first, free and
-without an account, then see [From Python](#from-python). It's `pip install mailmanapi-sdk` and `import mailmanapi`.
+Building it into something? You or your AI agent can build the whole system and prove it with a test letter before anybody
+signs up: the test key needs no account, no email address and no card. When 25 or more First-Class letters go out in
+one order, one page is $1.25. No monthly fee. [Test a letter](#test-a-letter-from-your-code-without-an-account), then see
+[From Python](#from-python). It's `pip install mailmanapi-sdk` and `import mailmanapi`.
 
 ## Test a letter from your code, without an account
 
@@ -148,7 +150,7 @@ can cancel until it prints, the mailing day before, and get everything back. `"d
 {"docx_base64": ...}` mails a Word file as it looks in Word, with its letterhead, pictures and tables.
 
 One person can pay for up to 500 letters at once: `mailman.bundle_approvals([d["approval_url"] for d in drafts])` returns
-one hosted checkout page for all of them.
+one hosted checkout page for all of them. From 25 letters of a kind in one order, each costs less.
 
 ## Follow it
 
