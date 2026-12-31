@@ -89,7 +89,8 @@ Your program can mail by itself: with a live key and a prepaid balance, `"send":
 in one call, up to a price you set, and nobody clicks anything. Repeat the call with the same `idempotency_key` and it
 never mails twice. We remember the key for 2 years. Or your user pays: a draft is free and needs no account or key, and
 its `approval_url` is a hosted checkout page with the print preview and the price. We mail it once they pay there. An AI with a
-wallet of its own, such as Stripe's Link, can pay for a draft at its `pay_url`.
+wallet of its own, such as Stripe's Link, can mail a letter and pay for it in one call to `POST /v1/pay`, without an account, or
+pay for a draft at its `pay_url`: [how an AI pays](https://mailmanapi.com/llms.txt).
 
 In between: your staff look at each letter in your own program, press Approve, and your balance pays. See
 [the example](https://github.com/mailmanapi/mailmanapi-python/blob/main/docs/examples.md#let-your-staff-approve-letters-in-your-own-program).
