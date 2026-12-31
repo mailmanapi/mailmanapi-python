@@ -347,6 +347,7 @@ print(statement["pages"], statement["total_cents"], statement["approval_url"])
 ## Mail a PDF
 
 Portrait US Letter, up to 10 MB. Use `pdf_url` instead when the file already has a public https link.
+A share link from Google Docs, Google Drive or Dropbox works too, if anyone with the link can open it.
 
 ```python
 import base64
