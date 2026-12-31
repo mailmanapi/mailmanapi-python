@@ -153,3 +153,28 @@ def test_a_test_key_a_move_and_a_webhook_reach_their_calls(api):
         ("GET", "/v1/webhooks", None),
         ("DELETE", "/v1/webhooks/we_1", None),
     ]
+
+
+def test_notices_need_a_stable_key_to_send_and_keep_the_token_in_the_job_id(api):
+    client = MailmanAPI(api_key="mm_test_x", base_url=api.url)
+    job_id = "job_" + "a" * 32 + "." + "b" * 41 + "_-"
+    job = {"state": "FL", "site": "300 S Adams St, Tallahassee, FL 32301"}
+    send = {**job, "send": True, "max_total_cents": 5000}
+    with pytest.raises(TypeError):
+        client.create_notice(send)
+    assert not api.seen
+    client.create_notice(job)
+    client.create_notice(send, idempotency_key="job-1042")
+    client.get_notice(job_id)
+    client.approve_notice(job_id, "hash")
+    client.cancel_notice(job_id)
+    assert len(api.seen[0]["headers"]["idempotency-key"]) >= 16
+    assert api.seen[1]["headers"]["idempotency-key"] == "job-1042"
+    assert all(r["headers"]["authorization"] == "Bearer mm_test_x" for r in api.seen)
+    assert [(r["method"], r["path"], r["body"]) for r in api.seen] == [
+        ("POST", "/v1/notices", job),
+        ("POST", "/v1/notices", send),
+        ("GET", f"/v1/notices/{job_id}", None),
+        ("POST", f"/v1/notices/{job_id}/approve", {"approval_hash": "hash"}),
+        ("POST", f"/v1/notices/{job_id}/cancel", {}),
+    ]

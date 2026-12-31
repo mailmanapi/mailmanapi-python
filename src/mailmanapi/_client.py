@@ -73,7 +73,7 @@ class MailmanAPI:
 
     def create_mail(self, request: Mapping[str, Any], *, idempotency_key: Optional[str] = None,
                     found_via: Optional[str] = None, ref: Optional[str] = None) -> dict[str, Any]:
-        """Makes a free draft. Nothing is mailed or charged until a person opens ``approval_url``, checks it and pays.
+        """Makes a free draft. Nothing is mailed or charged until someone pays: a person at ``approval_url``, or an AI with a wallet at ``pay_url``.
 
         ``return_url`` is where the page's Back button takes them afterwards. They can edit the letter first, and the new
         version takes this one's place (``mail.replaced``); ``"allow_edits": False`` turns that off.
@@ -94,6 +94,30 @@ class MailmanAPI:
             body["found_via"] = found_via
         return self._request("POST", "/v1/mail", body=body, query={"ref": ref} if ref else None,
                              headers={"Idempotency-Key": idempotency_key or new_idempotency_key()})
+
+    def create_notice(self, request: Mapping[str, Any], *, idempotency_key: Optional[str] = None) -> dict[str, Any]:
+        """Makes a free draft of a Florida Notice to Owner or California 20-day preliminary notice.
+
+        With ``"send": True`` it pays from your prepaid balance and mails every copy. Reuse your own
+        ``idempotency_key`` on retries. If we looked up the Florida owner, the call normally raises
+        ``held_on_warning``. Read the notice with the id in ``error.draft`` before approving it.
+        """
+        if request.get("send") and not idempotency_key:
+            raise TypeError('create_notice with "send": True needs an idempotency_key so a retry never mails the notice twice.')
+        return self._request("POST", "/v1/notices", body=dict(request),
+                             headers={"Idempotency-Key": idempotency_key or new_idempotency_key()})
+
+    def get_notice(self, id: str) -> dict[str, Any]:
+        """Reads the notice and where each copy is."""
+        return self._request("GET", f"/v1/notices/{quote(id, safe='')}")
+
+    def approve_notice(self, id: str, approval_hash: str) -> dict[str, Any]:
+        """Pays for every copy together. Pass the draft's exact ``approval_hash``."""
+        return self._request("POST", f"/v1/notices/{quote(id, safe='')}/approve", body={"approval_hash": approval_hash})
+
+    def cancel_notice(self, id: str) -> dict[str, Any]:
+        """Cancels a draft, or every paid copy until ``cancel_until``."""
+        return self._request("POST", f"/v1/notices/{quote(id, safe='')}/cancel", body={})
 
     def get_mail(self, id_or_mail_url: str, *, token: Optional[str] = None) -> dict[str, Any]:
         """Reads a piece by its full private ``mail_url``, or by id with the key that made it."""

@@ -88,7 +88,8 @@ open("receipt.pdf", "wb").write(mailman.get_receipt(done["id"]))
 Your program can mail by itself: with a live key and a prepaid balance, `"send": True` prints and mails a letter or postcard
 in one call, up to a price you set, and nobody clicks anything. Repeat the call with the same `idempotency_key` and it
 never mails twice. We remember the key for 2 years. Or your user pays: a draft is free and needs no account or key, and
-its `approval_url` is a hosted checkout page with the print preview and the price. We mail it once they pay there.
+its `approval_url` is a hosted checkout page with the print preview and the price. We mail it once they pay there. An AI with a
+wallet of its own, such as Stripe's Link, can pay for a draft at its `pay_url`.
 
 In between: your staff look at each letter in your own program, press Approve, and your balance pays. See
 [the example](https://github.com/mailmanapi/mailmanapi-python/blob/main/docs/examples.md#let-your-staff-approve-letters-in-your-own-program).
@@ -189,6 +190,9 @@ same event can come twice, so skip an `event["id"]` you have already handled.
 - `list_mail(reference="INV-1042")` finds a letter by your own number, `list_mail(updated_since=...)` lists what changed since then, `list_mail(created_since="2027-01-01", created_before="2027-02-01")` lists a month, `verify_address(address)` checks an address first, and `verify_addresses(rows)` up to 300 in one call.
 - Every call of the API has its own method: also `set_reference`, `create_sample_copy`, `list_webhooks`, `delete_webhook`, `quote`, `list_mail_types`, `get_balance`, `top_up` and `approve`.
 - There is no daily or monthly limit on letters.
+- `create_notice`, `get_notice`, `approve_notice` and `cancel_notice` work for a Florida
+  [Notice to Owner](https://github.com/mailmanapi/mailmanapi-python/blob/main/docs/examples.md#send-a-florida-notice-to-owner-for-each-job)
+  or a California 20-day preliminary notice.
 - Worked examples by task: [docs/examples.md](https://github.com/mailmanapi/mailmanapi-python/blob/main/docs/examples.md).
 - Python 3.9 or later. The only dependency is `certifi`.
 - Everything else: [mailmanapi.com/developers](https://mailmanapi.com/developers) and

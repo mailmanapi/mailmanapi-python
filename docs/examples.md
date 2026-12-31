@@ -205,6 +205,34 @@ now = mailman.get_mail(notice["id"])
 print(now["state"], now["tracking_number"])  # the number is there once the letter has gone to print
 ```
 
+## Send a Florida Notice to Owner for each job
+
+Leave out `owner_name` and `owner_address` and we'll look up the owner by the job's address.
+When we find one, `held_on_warning` means nothing went out. The error's draft has the id and price.
+Read the notice to check the owner and any other warnings before you approve it.
+
+```python
+def send_notice(job):
+    try:
+        return mailman.create_notice({
+            "state": "FL", "first_day": job["first_day"], "site": job["site"],
+            "hired_by": "contractor", "hired_by_name": job["customer"],
+            "work": "Lumber and building materials", "reference": job["number"],
+            "company_name": "Example Supply Co", "signer": "Maria Example",
+            "company_address": "300 S Adams St, Tallahassee, FL 32301",
+            "send": True, "max_total_cents": 5000,
+        }, idempotency_key=f"nto-{job['number']}")
+    except MailmanAPIError as error:
+        if error.code != "held_on_warning" or not error.draft:
+            raise
+        draft = error.draft
+        notice = mailman.get_notice(draft["id"])
+        print(notice["site"], notice["owner"], notice["warnings"], draft["total_cents"])
+        if input("Mail every copy? Type yes to approve: ") == "yes":
+            return mailman.approve_notice(draft["id"], draft["approval_hash"])
+        return notice
+```
+
 ## Save the signed return receipt as a PDF
 
 ```python
