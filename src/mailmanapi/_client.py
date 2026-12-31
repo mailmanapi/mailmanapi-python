@@ -131,7 +131,7 @@ class MailmanAPI:
         return self._request("POST", f"/v1/mail/{quote(mail_id, safe='')}/cancel", body={}, query={"t": t} if t else None)
 
     def bundle_approvals(self, approval_urls: list[str]) -> dict[str, Any]:
-        """Puts up to 100 drafts on one checkout page, so one person pays for all of them once.
+        """Puts up to 500 drafts on one checkout page, so one person pays for all of them once.
 
         Pass each draft's ``approval_url`` and send them the ``approval_url`` you get back.
         """

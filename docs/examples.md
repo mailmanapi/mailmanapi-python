@@ -160,7 +160,7 @@ wrote it.
 
 ## Let one person pay for many letters at once
 
-Make a draft for each letter, then put up to 100 of them on one hosted checkout page. One card payment covers them all.
+Make a draft for each letter, then put up to 500 of them on one hosted checkout page. One card payment covers them all.
 
 ```python
 drafts = [
@@ -354,6 +354,29 @@ from_pdf = mailman.create_mail({"product": "letter", "service": "certified", "fr
                                 "document": {"pdf_base64": pdf}})
 print(from_pdf["pages"], from_pdf["approval_url"])
 ```
+
+## Mail the same PDF to everyone on a list
+
+One finished PDF, a list of names and addresses, one payment for up to 500 letters. A one-page letter is $1.49 each, with
+no minimum. `list.csv` has the columns id, name, street, city, state and zip.
+
+```python
+import base64, csv
+
+notice = base64.b64encode(Path("notice.pdf").read_bytes()).decode()
+letters = [
+    mailman.create_mail({
+        "product": "letter", "service": "first_class", "from": sender,
+        "to": {"name": row["name"], "line1": row["street"], "city": row["city"], "state": row["state"], "zip": row["zip"]},
+        "document": {"pdf_base64": notice},
+    }, idempotency_key=f"february-notice-{row['id']}")
+    for row in csv.DictReader(open("list.csv", newline=""))
+]
+everyone = mailman.bundle_approvals([letter["approval_url"] for letter in letters])
+print(everyone["approval_url"], everyone["total_cents"])  # one page to check every letter and pay once
+```
+
+No code? Do the same in the browser: [mailmanapi.com/letters/list](https://mailmanapi.com/letters/list).
 
 ## Send a postcard
 
