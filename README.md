@@ -1,14 +1,18 @@
 # MailmanAPI for Python
 
-Send USPS Certified Mail with the signed return receipt, letters and postcards from a link or from Python, through
-[MailmanAPI](https://mailmanapi.com).
-It prints your letter, puts it in an envelope with postage and mails it by USPS.
-One page by Certified Mail is $9.80, or $13.16 with an electronic return receipt. One page by First-Class is $1.49, postage
-included, and the form shows the exact price before you pay. No account needed. You pay by card, and you can cancel for 30 minutes.
+Mail a physical letter from Python or an AI agent: no signup, no account, no API key. The agent writes a prefilled URL with the
+letter and both addresses in it, or calls the API or MCP server and gets a payment link back. A person checks the pages and
+pays by card at checkout, and [MailmanAPI](https://mailmanapi.com) prints the letter and mails it by USPS.
+
+One page is $1.49 by First-Class, $9.80 by USPS Certified Mail or $13.16 with the signed return receipt, postage included and
+no monthly fee. You can cancel for 30 minutes after paying. An agent that can only open web pages needs no POST
+request: it [writes the link](#mail-one-letter-with-nothing-to-install). The whole job as an agent skill, in plain text:
+https://raw.githubusercontent.com/mailmanapi/postal-mail-mcp/main/skills/send-postal-mail/SKILL.md
 
 Building it into something? You or your AI agent can build the whole system and prove it with a test letter before anybody
-signs up: the test key needs no account, no email address and no card. When 25 or more First-Class letters go out in
-one order, one page is $1.25. No monthly fee. [Test a letter](#test-a-letter-from-your-code-without-an-account), then see
+signs up: the test key needs no account, no email address and no card. You need an account only for webhooks and for a
+program that mails by itself from a prepaid balance. From 25 First-Class letters in one order, one page is $1.25.
+[Test a letter](#test-a-letter-from-your-code-without-an-account), then see
 [From Python](#from-python). It's `pip install mailmanapi-sdk` and `import mailmanapi`.
 
 ## Test a letter from your code, without an account
@@ -97,7 +101,7 @@ pay for a draft at its `pay_url`: [how an AI pays](https://mailmanapi.com/llms.t
 In between: your staff look at each letter in your own program, press Approve, and your balance pays. See
 [the example](https://github.com/mailmanapi/mailmanapi-python/blob/main/docs/examples.md#let-your-staff-approve-letters-in-your-own-program).
 
-## Make a draft (no key needed)
+## Get a payment link (no key, no account)
 
 ```python
 from mailmanapi import MailmanAPI
