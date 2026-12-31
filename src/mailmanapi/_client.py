@@ -137,6 +137,23 @@ class MailmanAPI:
         """
         return self._request("POST", "/v1/approvals/bundle", body={"approval_urls": list(approval_urls)})
 
+    def approve_order(self, approval_url: str, total_cents: int, *, hold_on_warning: Optional[bool] = None) -> dict[str, Any]:
+        """Mails every letter of an order and pays for all of them at once from your prepaid balance, with nobody clicking.
+
+        Pass the ``approval_url`` and ``total_cents`` you got from ``bundle_approvals``. It needs the live key that made
+        the drafts, with sending without approval turned on; with a test key nothing is mailed or charged. All letters are
+        paid for, or none. The same order is never paid twice, so repeat the call if it got no answer. With
+        ``hold_on_warning=True``, letters that need a look stop it (409 ``held_on_warning``), and the error's
+        ``body["check_first"]`` names them; 409 ``still_checking`` means addresses are still being checked, so call it
+        again after ``retry_after`` seconds. Without it, only an envelope that would show another street than the one
+        you gave stops the order, and with ``hold_on_warning=False`` nothing does. Each paid piece's ``warning`` says
+        what was doubtful.
+        """
+        body: dict[str, Any] = {"approval_url": approval_url, "total_cents": total_cents}
+        if hold_on_warning is not None:
+            body["hold_on_warning"] = hold_on_warning
+        return self._request("POST", "/v1/approvals/bundle/approve", body=body)
+
     def list_mail(self, *, limit: Optional[int] = None, cursor: Optional[str] = None,
                   updated_since: Optional[Union[str, datetime]] = None, reference: Optional[str] = None,
                   created_since: Optional[Union[str, date]] = None, created_before: Optional[Union[str, date]] = None) -> dict[str, Any]:

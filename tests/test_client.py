@@ -93,6 +93,20 @@ def test_bundle_approvals_sends_every_link(api):
         "POST", "/v1/approvals/bundle", {"approval_urls": links})
 
 
+def test_approve_order_pays_for_the_order_it_was_given(api):
+    api.replies += [(200, {}, {"approved": 2, "total_cents": 250, "balance_cents": 750, "pieces": []}),
+                    (409, {}, {"error": {"code": "held_on_warning", "message": "Nothing was charged."},
+                               "check_first": [{"id": "mp_a", "reference": "INV-1", "message": "No such street."}]})]
+    client = MailmanAPI(base_url=api.url, api_key="mm_test_x")
+    assert client.approve_order("https://mailmanapi.com/b?o=abc", 250)["balance_cents"] == 750
+    assert (api.seen[0]["method"], api.seen[0]["path"], api.seen[0]["body"]) == (
+        "POST", "/v1/approvals/bundle/approve", {"approval_url": "https://mailmanapi.com/b?o=abc", "total_cents": 250})
+    with pytest.raises(MailmanAPIError) as held:
+        client.approve_order("https://mailmanapi.com/b?o=abc", 250, hold_on_warning=True)
+    assert held.value.body["check_first"][0]["reference"] == "INV-1"
+    assert api.seen[1]["body"]["hold_on_warning"] is True
+
+
 def test_failures_say_what_happened(api):
     client = MailmanAPI(base_url=api.url)
     api.replies += [(429, {"Retry-After": "30"}, {"error": {"code": "rate_limited", "message": "Too many."}}),

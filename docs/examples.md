@@ -358,10 +358,39 @@ from_pdf = mailman.create_mail({"product": "letter", "service": "certified", "fr
 print(from_pdf["pages"], from_pdf["approval_url"])
 ```
 
+## Mail this month's letters from your balance, with nobody clicking
+
+Each letter says something different, and all of them go out as one order: from 25 letters, one page is $1.25 instead of $1.49.
+With a test key this runs free and nothing is mailed. For real letters it needs your live key with "Send without human
+approval" turned on, a monthly cap and enough balance. `rows` come from your own system.
+
+```python
+from mailmanapi import MailmanAPIError
+
+drafts, not_mailed = [], []
+for row in rows:
+    try:
+        drafts.append(mailman.create_mail({
+            "product": "letter", "service": "first_class", "from": sender, "to": row["to"],
+            "document": {"text": row["letter"]}, "reference": row["id"],
+        }, idempotency_key=f"january-{row['id']}"))  # run it again after a crash: no letter is made or paid for twice
+    except MailmanAPIError as error:
+        not_mailed.append((row["id"], error.message))  # an address USPS can't deliver to, for example
+
+order = mailman.bundle_approvals([d["mail_url"] for d in drafts])  # up to 500 letters
+mailed = mailman.approve_order(order["approval_url"], order["total_cents"])
+print(mailed["approved"], mailed["total_cents"], mailed["order_url"], not_mailed)
+```
+
+`mailed["pieces"]` gives each letter's `warning`, such as an address USPS doesn't list, and you have 30 minutes to cancel that
+letter. Pass `hold_on_warning=True` to `approve_order` if doubtful letters should stop the order instead. Then nothing is
+paid, and `error.body["check_first"]` names each letter and says why: bundle the others and approve that order. With
+`error.code == "still_checking"` nothing is wrong. We are still checking addresses, so call it again after a minute.
+
 ## Mail the same PDF to everyone on a list
 
-One finished PDF, a list of names and addresses, one payment for up to 500 letters. A one-page letter is $1.49 each, with
-no minimum. `list.csv` has the columns id, name, street, city, state and zip.
+One finished PDF, a list of names and addresses, one payment for up to 500 letters. A one-page letter is $1.49, or
+$1.25 each from 25 letters, with no minimum. `list.csv` has the columns id, name, street, city, state and zip.
 
 ```python
 import base64, csv

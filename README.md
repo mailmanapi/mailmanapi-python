@@ -150,7 +150,8 @@ can cancel until it prints, the mailing day before, and get everything back. `"d
 {"docx_base64": ...}` mails a Word file as it looks in Word, with its letterhead, pictures and tables.
 
 One person can pay for up to 500 letters at once: `mailman.bundle_approvals([d["approval_url"] for d in drafts])` returns
-one hosted checkout page for all of them. From 25 letters of a kind in one order, each costs less.
+one hosted checkout page for all of them. From 25 letters of a kind in one order, each costs less. Nobody should have to click?
+`mailman.approve_order(order["approval_url"], order["total_cents"])` pays for all of them from your balance.
 
 ## Follow it
 
