@@ -210,6 +210,8 @@ print(now["state"], now["tracking_number"])  # the number is there once the lett
 Leave out `owner_name` and `owner_address` and we'll look up the owner by the job's address.
 When we find one, `held_on_warning` means nothing went out. The error's draft has the id and price.
 Read the notice to check the owner and any other warnings before you approve it.
+`owner_needed` means nothing was made: we found no owner, or the property is public and the job needs another notice. The
+message says which.
 
 ```python
 def send_notice(job):
