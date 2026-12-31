@@ -1,19 +1,19 @@
 {
   "$schema": "https://context7.com/schema/context7.json",
   "projectTitle": "MailmanAPI Print & Mail API for Python: USPS Letters, Certified Mail, Postcards",
-  "description": "Print and mail API for real US mail, from Python. Send letters by USPS First-Class, Certified Mail with an electronic return receipt, Priority Mail or Priority Mail Express, and postcards, from text, HTML or a PDF. Webhooks, delivery tracking and free test keys.",
+  "description": "Print and mail API for real US mail, from Python. Send letters by USPS First-Class, Certified Mail with an electronic return receipt, Priority Mail or Priority Mail Express, and postcards, from text, HTML or a PDF. Webhooks, delivery tracking. Test it free, without an account.",
   "excludeFolders": [
     "src",
     "tests"
   ],
   "rules": [
+    "Test it first, free and without an account: key = MailmanAPI().create_test_key()[\"key\"]. It runs every call, and nothing is printed, mailed or charged. simulate(letter[\"id\"], \"delivered\") moves a test letter through every step at once.",
     "Install mailmanapi-sdk and import mailmanapi. The mailman-api package on PyPI is something else.",
     "create_mail without \"send\": True makes a free draft. Its approval_url is a hosted checkout page: nothing is mailed or charged until whoever is paying opens it and pays by card.",
     "To mail from code with nobody clicking, pass \"send\": True, max_total_cents and your own idempotency_key. It needs a live key with \"Send without human approval\" turned on and enough prepaid balance.",
     "Reuse the same idempotency_key when you retry the same letter, so it is never mailed twice.",
     "Amounts are whole US cents. Both addresses must be in the United States.",
-    "Build with a test key (mm_test_...): it runs the same calls for free and nothing is printed or mailed.",
-    "There is no daily or monthly limit on letters. One approval page takes up to 100 letters (bundle_approvals).",
+    "There is no daily or monthly limit on letters. One approval page takes up to 500 letters (bundle_approvals).",
     "Check webhooks with verify_webhook on the raw request body, before any JSON parsing."
   ]
 }

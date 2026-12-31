@@ -24,7 +24,7 @@ mailman = MailmanAPI(api_key=key)
 letter = mailman.create_mail({
     "product": "letter",
     "service": "first_class",
-    "from": {"name": "Alder Bike Works", "line1": "206 Washington St SW", "city": "Atlanta", "state": "GA", "zip": "30334"},
+    "from": {"name": "Alder Bike Works", "line1": "300 S Adams St", "city": "Tallahassee", "state": "FL", "zip": "32301"},
     "to": {"name": "Nora Feld", "line1": "1600 Pennsylvania Ave NW", "city": "Washington", "state": "DC", "zip": "20500"},
     "document": {"text": "Dear Nora,\n\nYour bike is ready.\n\nAlder Bike Works"},
     "send": True,
@@ -43,7 +43,7 @@ Open a link to the order form with the letter and both addresses already in it. 
 write that link for you from this example:
 
 ```text
-https://mailmanapi.com/send?ref=ai-link#to_name=R.%20Okafor&to_line1=700%20Poplar%20St&to_city=Macon&to_state=GA&to_zip=31201&from_name=Sam%20Rivera&from_line1=206%20Washington%20St%20SW&from_city=Atlanta&from_state=GA&from_zip=30334&letter=Dear%20R.%20Okafor%2C%0A%0AI%20moved%20out%20of%2012%20Elm%20Court%20on%20November%2030.%20Please%20return%20my%20%241%2C450%20deposit%20within%2014%20days.%0A%0ASincerely%2C%0ASam%20Rivera
+https://mailmanapi.com/send?ref=ai-link#to_name=R.%20Okafor&to_line1=700%20Poplar%20St&to_city=Macon&to_state=GA&to_zip=31201&from_name=Sam%20Rivera&from_line1=300%20S%20Adams%20St&from_city=Tallahassee&from_state=FL&from_zip=32301&letter=Dear%20R.%20Okafor%2C%0A%0AI%20moved%20out%20of%2012%20Elm%20Court%20on%20November%2030.%20Please%20return%20my%20%241%2C450%20deposit%20within%2014%20days.%0A%0ASincerely%2C%0ASam%20Rivera
 ```
 
 The form asks how to send it. If the person already said so, add `service=first_class`, `service=certified` or
@@ -74,7 +74,7 @@ letter = mailman.create_mail({
     "product": "letter",
     "service": "certified_err",
     "to": {"name": "R. Okafor", "line1": "700 Poplar St", "city": "Macon", "state": "GA", "zip": "31201"},
-    "from": {"name": "Sam Rivera", "line1": "206 Washington St SW", "city": "Atlanta", "state": "GA", "zip": "30334"},
+    "from": {"name": "Sam Rivera", "line1": "300 S Adams St", "city": "Tallahassee", "state": "FL", "zip": "32301"},
     "document": {"text": "Dear R. Okafor, your lease ends on January 31, 2027."},
     "send": True,
 }, idempotency_key="first-letter-0001")
@@ -105,8 +105,8 @@ letter = mailman.create_mail({
     "service": "certified_err",
     "to": {"name": "R. Okafor", "line1": "700 Poplar St",
            "city": "Macon", "state": "GA", "zip": "31201"},
-    "from": {"name": "Sam Rivera", "line1": "206 Washington St SW",
-             "city": "Atlanta", "state": "GA", "zip": "30334"},
+    "from": {"name": "Sam Rivera", "line1": "300 S Adams St",
+             "city": "Tallahassee", "state": "FL", "zip": "32301"},
     "document": {"text": "Dear R. Okafor, ..."},
 })
 
@@ -145,7 +145,7 @@ can cancel until it prints, the mailing day before, and get everything back. `"d
 [{"pdf_base64": ...}]}` prints an invoice, a contract or a photo behind the letter. `"document":
 {"docx_base64": ...}` mails a Word file as it looks in Word, with its letterhead, pictures and tables.
 
-One person can pay for up to 100 letters at once: `mailman.bundle_approvals([d["approval_url"] for d in drafts])` returns
+One person can pay for up to 500 letters at once: `mailman.bundle_approvals([d["approval_url"] for d in drafts])` returns
 one hosted checkout page for all of them.
 
 ## Follow it
