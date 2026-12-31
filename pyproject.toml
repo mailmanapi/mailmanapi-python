@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "mailmanapi-sdk"
-version = "1.11.6"
+version = "1.11.7"
 description = "Send physical mail from Python: USPS Certified Mail with the signed return receipt, letters and postcards. Free test key in one call, no sign-up. Your program can mail by itself, or a person checks each one and pays."
 readme = "README.md"
 license = "MIT"
