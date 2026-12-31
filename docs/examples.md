@@ -259,6 +259,18 @@ Events: `mail.paid`, `mail.submitted`, `mail.printed`, `mail.mailed`, `mail.in_t
 `mail.refused`, `mail.unclaimed` and `mail.address_problem`. In those and in `mail.returned`,
 `data["delivery_problem"]["code"]` says why: `refused`, `unclaimed`, `recipient_moved` or `address_problem`.
 
+## Send a test event to your webhook
+
+No letter needed: your server gets one signed event now, and you see what it answered.
+
+```python
+webhook = mailman.create_webhook("https://example.com/hooks/mail")  # webhook["secret"] is shown once
+test = mailman.test_webhook(webhook["id"])
+print(test["delivered"], test["status_code"])  # True 200
+
+mailman.test_webhook(webhook["id"], "balance.low")  # what your program does before the balance runs out
+```
+
 ## Check on letters from a scheduled job
 
 If you can't take webhooks, ask for what changed since your last run.
