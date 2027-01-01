@@ -24,6 +24,7 @@ classifiers = [
 [project.urls]
 Homepage = "https://mailmanapi.com/developers"
 Documentation = "https://mailmanapi.com/developers"
+"Mail a letter without an account" = "https://mailmanapi.com/guides/ai-agent-send-letter-no-account"
 Source = "https://github.com/mailmanapi/mailmanapi-python"
 Issues = "https://github.com/mailmanapi/mailmanapi-python/issues"
 

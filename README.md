@@ -1,8 +1,12 @@
 # MailmanAPI for Python
 
-Mail a physical letter from Python or an AI agent: no signup, no account, no API key. The agent writes a prefilled URL with the
-letter and both addresses in it, or calls the API or MCP server and gets a payment link back. A person checks the pages and
-pays by card at checkout, and [MailmanAPI](https://mailmanapi.com) prints the letter and mails it by USPS.
+Mail a physical letter from Python or an AI agent: no signup, no account, no API key. How an agent does it, with a whole
+example:
+https://mailmanapi.com/guides/ai-agent-send-letter-no-account
+
+The agent writes a prefilled URL with the letter and both addresses in it, or calls the API or MCP server and gets a payment
+link back. A person checks the pages and pays by card at checkout, and [MailmanAPI](https://mailmanapi.com) prints the letter
+and mails it by USPS.
 
 One page is $1.49 by First-Class, $9.80 by USPS Certified Mail or $13.16 with the signed return receipt, postage included and
 no monthly fee. You can cancel for 30 minutes after paying. An agent that can only open web pages needs no POST
