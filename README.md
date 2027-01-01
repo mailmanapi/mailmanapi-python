@@ -8,8 +8,8 @@ The agent writes a prefilled URL with the letter and both addresses in it, or ca
 link back. A person checks the pages and pays by card at checkout, and [MailmanAPI](https://mailmanapi.com) prints the letter
 and mails it by USPS.
 
-One page is $1.49 by First-Class, $9.80 by USPS Certified Mail or $13.16 with the signed return receipt, postage included and
-no monthly fee. You can cancel for 30 minutes after paying. An agent that can only open web pages needs no POST
+One page is $1.49 by First-Class, $9.80 by USPS Certified Mail, $13.16 with the signed return receipt as USPS's PDF or $16.04
+with the paper green card, postage included and no monthly fee. You can cancel for 30 minutes after paying. An agent that can only open web pages needs no POST
 request: it [writes the link](#mail-one-letter-with-nothing-to-install). The whole job as an agent skill, in plain text:
 https://raw.githubusercontent.com/mailmanapi/postal-mail-mcp/main/skills/send-postal-mail/SKILL.md
 
@@ -69,7 +69,7 @@ pip install mailmanapi-sdk
 
 You install it as `mailmanapi-sdk` and import it as `mailmanapi`. The `mailman-api` package on PyPI is something else, and
 none of this is related to GNU Mailman, the mailing-list software. With Certified Mail you can get the signed return receipt
-back as a PDF.
+back as USPS's PDF, or on the paper green card.
 
 ### Try it in a minute
 

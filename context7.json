@@ -1,7 +1,7 @@
 {
   "$schema": "https://context7.com/schema/context7.json",
   "projectTitle": "MailmanAPI for Python: Send Physical Mail and Paper Letters by USPS, a Postal Mail API",
-  "description": "Print and mail API for real US mail, from Python. Send letters by USPS First-Class, Certified Mail with an electronic return receipt, Priority Mail or Priority Mail Express, and postcards, from text, HTML or a PDF. Webhooks, delivery tracking. Test it free, without an account.",
+  "description": "Print and mail API for real US mail, from Python. Send letters by USPS First-Class, Certified Mail with the return receipt as a PDF or on the green card, Restricted Delivery, Priority Mail or Priority Mail Express, and postcards, from text, HTML or a PDF. Webhooks, delivery tracking. Test it free, without an account.",
   "excludeFolders": [
     "src",
     "tests"
