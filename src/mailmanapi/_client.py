@@ -82,6 +82,8 @@ class MailmanAPI:
         own ``idempotency_key``: a key made up for each call would let a retry mail, and pay for, a second letter.
         ``"send_date": "2027-01-20"`` is the day it goes to USPS, up to 180 days ahead: you can cancel until it prints, the
         mailing day before. ``"attachments"`` in the document are PDFs or photos that print behind a letter.
+        ``"design": "handwritten"`` in the document prints a letter sent as text in handwriting, by First-Class within the
+        U.S. on heavy ivory paper with a real stamp (``"classic"`` sets it in book type). The answer has the price.
         ``max_total_cents`` is the most it may cost. With ``"hold_on_warning": True`` a letter whose addresses we couldn't
         confirm, or with a blank such as [Your Name] left in, isn't mailed: the call raises ``held_on_warning`` and
         ``error.draft`` has the saved draft.

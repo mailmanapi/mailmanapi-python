@@ -156,6 +156,9 @@ For mail that goes out on a day, add `"send_date": "2027-01-20"`, up to 180 days
 can cancel until it prints, the mailing day before, and get everything back. `"document": {"text": ..., "attachments":
 [{"pdf_base64": ...}]}` prints an invoice, a contract or a photo behind the letter. `"document":
 {"docx_base64": ...}` mails a Word file as it looks in Word, with its letterhead, pictures and tables.
+`"document": {"text": ..., "design": "handwritten"}` prints your text in handwriting; by First-Class
+within the U.S. it goes on heavy ivory paper with a real stamp.
+`"letterhead": {"name": ..., "phone": ..., "logo_url": ...}` puts your business's letterhead over it.
 
 One person can pay for up to 500 letters at once: `mailman.bundle_approvals([d["approval_url"] for d in drafts])` returns
 one hosted checkout page for all of them. From 25 letters of a kind in one order, each costs less. Nobody should have to click?
